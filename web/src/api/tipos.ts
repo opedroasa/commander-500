@@ -405,10 +405,12 @@ export interface PaginaJogador {
   decks: DeckDoJogador[]
   idMelhorDeck: number | null
   evolucao: PontoMensal[]
-  /** quem mais venceu mesas com ele junto */
-  nemesis: Confronto | null
-  /** de quem ele mais venceu */
-  vitimaFavorita: Confronto | null
+  /** quem mais venceu mesas com ele junto (vazio = ainda não há; vários = empatados em todos os critérios) */
+  nemesis: Confronto[]
+  /** de quem ele mais venceu (mesmas regras) */
+  vitimasFavoritas: Confronto[]
+  /** vitórias sobre/da mesma pessoa a partir das quais aparece nêmesis ou vítima */
+  minimoVitoriasRivalidade: number
   confrontos: Confronto[]
 }
 

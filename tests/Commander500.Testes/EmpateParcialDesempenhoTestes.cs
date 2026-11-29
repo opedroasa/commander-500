@@ -125,9 +125,63 @@ public class EmpateParcialDesempenhoTestes
 
         var confrontos = CalculadoraDesempenho.Confrontos(rodadas, Pedro);
 
-        Assert.Equal(Joao, CalculadoraDesempenho.Nemesis(confrontos)!.IdAdversario);
-        Assert.Equal(Gabriel, CalculadoraDesempenho.VitimaFavorita(confrontos)!.IdAdversario); // venceu 2 mesas com o Gabriel junto
+        Assert.Equal(Joao, Assert.Single(CalculadoraDesempenho.Nemesis(confrontos)).IdAdversario);
+        // Venceu 2 mesas com o Gabriel (2 de 4) e 1 com o Murilo e com o João: só o Gabriel chega no mínimo de 2.
+        Assert.Equal(Gabriel, Assert.Single(CalculadoraDesempenho.VitimaFavorita(confrontos)).IdAdversario);
         Assert.Equal(4, confrontos.Single(c => c.IdAdversario == Gabriel).Mesas);
+    }
+
+    [Fact]
+    public void Rivalidade_so_aparece_a_partir_de_duas_vitorias()
+    {
+        // João venceu 1 mesa com o Pedro junto: ainda não é nêmesis.
+        var rodadas = new[] { Encerrada(821, 2026, 11, m => m.Mesa(Joao, Pedro, Murilo, Gabriel, Joao)) };
+        var confrontos = CalculadoraDesempenho.Confrontos(rodadas, Pedro);
+
+        Assert.Empty(CalculadoraDesempenho.Nemesis(confrontos));
+        Assert.Empty(CalculadoraDesempenho.VitimaFavorita(confrontos));
+    }
+
+    [Fact]
+    public void Nemesis_empatado_em_vitorias_desempata_pelo_aproveitamento()
+    {
+        // João: 2 vitórias em 2 mesas com o Pedro; Murilo: 2 vitórias em 3 mesas → João (100% contra 67%).
+        var rodadas = new[]
+        {
+            Encerrada(831, 2026, 11, m => m.Mesa(Joao, Pedro, Joao)),
+            Encerrada(832, 2026, 11, m => m.Mesa(Joao, Pedro, Joao)),
+            Encerrada(833, 2026, 11, m => m.Mesa(Murilo, Pedro, Murilo)),
+            Encerrada(834, 2026, 11, m => m.Mesa(Murilo, Pedro, Murilo)),
+            Encerrada(835, 2026, 11, m => m.Mesa(Pedro, Pedro, Murilo)),
+        };
+        var confrontos = CalculadoraDesempenho.Confrontos(rodadas, Pedro);
+
+        Assert.Equal(Joao, Assert.Single(CalculadoraDesempenho.Nemesis(confrontos)).IdAdversario);
+    }
+
+    [Fact]
+    public void Nemesis_empatado_desempata_pela_vitoria_mais_recente_e_persistindo_mostra_todos()
+    {
+        // João e Murilo: 2 vitórias em 2 mesas cada. A última do Murilo é de dezembro → Murilo.
+        var recente = new[]
+        {
+            Encerrada(841, 2026, 10, m => m.Mesa(Joao, Pedro, Joao)),
+            Encerrada(842, 2026, 11, m => m.Mesa(Joao, Pedro, Joao)),
+            Encerrada(843, 2026, 10, m => m.Mesa(Murilo, Pedro, Murilo)),
+            Encerrada(844, 2026, 12, m => m.Mesa(Murilo, Pedro, Murilo)),
+        };
+        Assert.Equal(Murilo, Assert.Single(CalculadoraDesempenho.Nemesis(CalculadoraDesempenho.Confrontos(recente, Pedro))).IdAdversario);
+
+        // Mesmas datas: empatados em tudo → os dois aparecem.
+        var empatados = new[]
+        {
+            Encerrada(851, 2026, 11, m => m.Mesa(Joao, Pedro, Joao)),
+            Encerrada(852, 2026, 11, m => m.Mesa(Joao, Pedro, Joao)),
+            Encerrada(853, 2026, 11, m => m.Mesa(Murilo, Pedro, Murilo)),
+            Encerrada(854, 2026, 11, m => m.Mesa(Murilo, Pedro, Murilo)),
+        };
+        var nemesis = CalculadoraDesempenho.Nemesis(CalculadoraDesempenho.Confrontos(empatados, Pedro));
+        Assert.Equal([Murilo, Joao], nemesis.Select(c => c.IdAdversario).Order());
     }
 
     [Fact]
