@@ -52,7 +52,10 @@ export function JanelaPerfilJogador({ idJogador, idTemporada = null, admin = fal
               <h3 className="mb-2 text-xs font-semibold uppercase tracking-widest text-zinc-400">
                 Geral · {p.temporadasJogadas} temporada{p.temporadasJogadas === 1 ? '' : 's'} jogada{p.temporadasJogadas === 1 ? '' : 's'}
               </h3>
-              <GradeEstatisticas estatisticas={p.geral} />
+              <GradeEstatisticas estatisticas={p.geral} extras={[
+                { rotulo: 'Títulos', valor: p.temporadasVencidas.length, dica: 'temporadas vencidas' },
+                { rotulo: 'Etapas vencidas', valor: p.etapasVencidas.length },
+              ]} />
             </section>
 
             {(p.temporadasVencidas.length > 0 || p.etapasVencidas.length > 0) && (
@@ -128,17 +131,22 @@ export function JanelaPerfilJogador({ idJogador, idTemporada = null, admin = fal
   )
 }
 
-function GradeEstatisticas({ estatisticas }: { estatisticas: EstatisticasJogador }) {
-  const itens = [
-    { rotulo: 'Participações', valor: estatisticas.participacoes, dica: 'rodadas (inclui byes)' },
+type ItemEstatistica = { rotulo: string; valor: string | number; dica?: string }
+
+/**
+ * Quadros de números. Derrotas e byes não aparecem (decisão de 29/11/2026: derrota é um dado desconfortável de
+ * destacar no perfil e dá para deduzir de partidas − vitórias − empates). Temporada: 4 quadros; geral: + títulos e etapas.
+ */
+function GradeEstatisticas({ estatisticas, extras = [] }: { estatisticas: EstatisticasJogador; extras?: ItemEstatistica[] }) {
+  const itens: ItemEstatistica[] = [
+    { rotulo: 'Partidas', valor: estatisticas.partidas, dica: `mesas jogadas (sem bye) · ${estatisticas.participacoes} presenças` },
     { rotulo: 'Vitórias', valor: estatisticas.vitorias },
-    { rotulo: 'Derrotas', valor: estatisticas.derrotas },
     { rotulo: 'Empates', valor: estatisticas.empates },
-    { rotulo: 'Byes', valor: estatisticas.byes },
     { rotulo: '% Vitória', valor: formatarPercentual(estatisticas.percentualVitoria), dica: 'vitórias ÷ partidas jogadas' },
+    ...extras,
   ]
   return (
-    <dl className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+    <dl className={`grid gap-2 ${itens.length > 4 ? 'grid-cols-3 sm:grid-cols-6' : 'grid-cols-2 sm:grid-cols-4'}`}>
       {itens.map((item) => (
         <div key={item.rotulo} className="flex flex-col-reverse rounded-xl border border-zinc-800 bg-zinc-900 px-2 py-2 text-center" title={item.dica}>
           <dt className="text-[0.65rem] uppercase tracking-wide text-zinc-400">{item.rotulo}</dt>

@@ -1,10 +1,10 @@
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react'
-import { TamanhosPagina, type EstadoPaginacao } from '../utilitarios/paginacao'
+import type { EstadoPaginacao } from '../utilitarios/paginacao'
 
 /** Barra de paginação: "1–50 de 320", itens por página e botões de página. Some quando tudo cabe numa página só. */
 export function Paginacao({ estado, rotulo = 'itens' }: { estado: EstadoPaginacao; rotulo?: string }) {
-  const { pagina, totalPaginas, tamanho, total, irPara, mudarTamanho } = estado
-  if (total <= TamanhosPagina[0]) return null
+  const { pagina, totalPaginas, tamanho, total, tamanhos, irPara, mudarTamanho } = estado
+  if (total <= tamanhos[0]) return null
   const primeiro = (pagina - 1) * tamanho + 1
   const ultimo = Math.min(pagina * tamanho, total)
   const botao = 'botao-discreto botao-pequeno px-2 disabled:opacity-30'
@@ -14,7 +14,7 @@ export function Paginacao({ estado, rotulo = 'itens' }: { estado: EstadoPaginaca
       <label className="flex items-center gap-2">
         Por página
         <select value={tamanho} onChange={(e) => mudarTamanho(Number(e.target.value))} className="py-1">
-          {TamanhosPagina.map((n) => <option key={n} value={n}>{n}</option>)}
+          {tamanhos.map((n) => <option key={n} value={n}>{n}</option>)}
         </select>
       </label>
       <span className="ml-auto flex items-center gap-1">

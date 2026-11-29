@@ -140,8 +140,13 @@ public class ServicoPaginas(IContextoBanco banco)
             .OrderByDescending(d => d.Partidas).ThenBy(d => d.Nome).ToList();
 
         var confrontos = CalculadoraDesempenho.Confrontos(encerradas, id);
-        ConfrontoResposta? Resposta(LinhaConfronto? c) => c is null ? null
-            : new ConfrontoResposta(c.IdAdversario, dados.Nome(c.IdAdversario), c.Mesas, c.VitoriasDoJogador, c.VitoriasDoAdversario);
+        ConfrontoResposta Resposta(LinhaConfronto c) =>
+            new(c.IdAdversario, dados.Nome(c.IdAdversario), c.Mesas, c.VitoriasDoJogador, c.VitoriasDoAdversario);
+        // Empatados em tudo: em ordem alfabética (o 1º aparece no cartão, os outros no "+N").
+        List<ConfrontoResposta> Lista(IEnumerable<LinhaConfronto> linhas) =>
+            linhas.Select(Resposta).OrderBy(c => c.Nome, StringComparer.Create(PtBr, true)).ToList();
+        var nemesis = CalculadoraDesempenho.Nemesis(confrontos);
+        var vitimas = CalculadoraDesempenho.VitimaFavorita(confrontos);
 
         return new PaginaJogadorResposta(
             jogador.Id, jogador.Nome, jogador.Apelido, jogador.Ativo, jogador.DataCadastro,
@@ -150,8 +155,8 @@ public class ServicoPaginas(IContextoBanco banco)
                     linhaGeral.Empates, linhaGeral.Derrotas, linhaGeral.Byes, linhaGeral.PercentualVitoria),
             temporadas.Count(t => t.Campeao), temporadas, etapasVencidas, decks, melhor?.IdDeck,
             ParaResposta(CalculadoraDesempenho.EvolucaoMensal(encerradas, p => p.IdJogador == id)),
-            Resposta(CalculadoraDesempenho.Nemesis(confrontos)), Resposta(CalculadoraDesempenho.VitimaFavorita(confrontos)),
-            confrontos.Take(8).Select(c => Resposta(c)!).ToList());
+            Lista(nemesis), Lista(vitimas),
+            CalculadoraDesempenho.MinimoVitoriasRivalidade, confrontos.Select(Resposta).ToList());
     }
 
     // ------------------------------------------------------------------ Comandantes
