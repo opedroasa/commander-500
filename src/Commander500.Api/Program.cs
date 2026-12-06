@@ -24,6 +24,7 @@ builder.Services.AdicionarInfraestrutura(configuracao);
 
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddProblemDetails();
+builder.Services.AddOutputCache(CachePublico.Configurar); // cache curto das respostas públicas (Comum/CachePublico.cs)
 builder.Services.AddExceptionHandler<TratadorErros>();
 
 // ----- Login do lojista (JWT)
@@ -90,6 +91,7 @@ app.UseExceptionHandler();
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseOutputCache();
 
 if (configuracao.GetValue("Swagger:Habilitado", true))
 {

@@ -30,4 +30,4 @@
 - `npm run build` e `npm run lint`: <!-- limpos? -->
 - Testado no navegador: <!-- o que foi clicado de ponta a ponta -->
 
-<!-- Lembrete: merge com "Create a merge commit". O merge na main publica sozinho em fantasy500.vercel.app. -->
+<!-- Lembrete: PR de feature/fix vai para a develop; o PR develop → main publica sozinho (Render + Cloudflare Pages). -->

@@ -6,13 +6,13 @@ Site da liga de **Commander 500** (Magic: The Gathering) da Fantasy Store: ranki
 
 - **Regras e escopo:** [SPEC.md](../SPEC.md)
 - **Convenções, arquitetura e decisões:** [CLAUDE.md](../CLAUDE.md)
-- **Publicação (Vercel + Supabase):** [docs/DEPLOY.md](DEPLOY.md)
+- **Publicação (Render + Cloudflare Pages + Supabase):** [docs/DEPLOY.md](DEPLOY.md)
 - **Manual para continuar o projeto (acessos e dia a dia):** [docs/MANUAL-PEDRO.md](MANUAL-PEDRO.md)
 
 | Parte | Tecnologia | Pasta | Em produção |
 |---|---|---|---|
-| Api (arquitetura limpa) | ASP.NET Core (.NET 9), EF Core, PostgreSQL | `src/Commander500.Dominio`, `.Aplicacao`, `.Infraestrutura`, `.Api` | Vercel (container Docker) |
-| Site | React 19, Vite, TypeScript, Tailwind | `web/` (projeto `Commander500.Web` na solução) | Vercel |
+| Api (arquitetura limpa) | ASP.NET Core (.NET 9), EF Core, PostgreSQL | `src/Commander500.Dominio`, `.Aplicacao`, `.Infraestrutura`, `.Api` | Render (container Docker) |
+| Site | React 19, Vite, TypeScript, Tailwind | `web/` (projeto `Commander500.Web` na solução) | Cloudflare Pages |
 | Testes | xUnit | `tests/Commander500.Testes` | GitHub Actions |
 | Banco | PostgreSQL | `docker-compose.yml` (local) | Supabase |
 
@@ -173,10 +173,10 @@ dotnet run --project src/Commander500.Api --launch-profile so-api
 
 | | |
 |---|---|
-| Endereço | `https://fantasy500.vercel.app` (site em `/`, Api em `/api`, Swagger em `/swagger`) |
-| Site + Api | Vercel, configurados no [`vercel.json`](../vercel.json) da raiz (serviços `site` e `api`) |
-| Banco | Supabase (PostgreSQL, região São Paulo) |
-| Como publicar | **merge na `main`** → GitHub Actions roda os testes e publica ([`publicar.yml`](../.github/workflows/publicar.yml)) |
+| Site | Cloudflare Pages (`https://fantasy500.pages.dev`), pasta `web/` |
+| Api | Render (`https://commander500-api.onrender.com`, Swagger em `/swagger`), configurada no [`render.yaml`](../render.yaml) |
+| Banco e fotos | Supabase (PostgreSQL e Storage, região São Paulo) |
+| Como publicar | **merge na `main`** → Render e Cloudflare publicam sozinhos; o GitHub Actions confere testes, build e lint em todo PR ([`publicar.yml`](../.github/workflows/publicar.yml)) |
 
 Passo a passo completo (criar os projetos, variáveis, domínio): [docs/DEPLOY.md](DEPLOY.md).
 

@@ -23,10 +23,12 @@ jobs:
     timeout-minutes: 5
     env:
       # /api/temporadas lê o banco (o /saude não lê, então não serviria para acordar o Supabase).
-      ENDERECO: https://fantasy500.vercel.app/api/temporadas
+      # Endereço da Api: variável ENDERECO_API do repositório (Settings → Secrets and variables → Actions → Variables);
+      # sem ela, usa o endereço padrão do Render.
+      ENDERECO: ${{ vars.ENDERECO_API || 'https://commander500-api.onrender.com' }}/api/temporadas
     steps:
       - name: Chamar a Api
-        # Tenta até 5 vezes (a Api pode demorar para acordar na Vercel). Falha a rotina se nenhuma der certo,
+        # Tenta até 5 vezes (a Api pode levar ~1 min para acordar no Render). Falha a rotina se nenhuma der certo,
         # e aí o GitHub manda e-mail avisando.
         run: |
           for tentativa in 1 2 3 4 5; do

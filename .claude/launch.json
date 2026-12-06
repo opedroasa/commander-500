@@ -8,6 +8,12 @@
       "port": 5080
     },
     {
+      "name": "api-sem-site",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "src/Commander500.Api", "--launch-profile", "so-api"],
+      "port": 5080
+    },
+    {
       "name": "web",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev", "--prefix", "web"],

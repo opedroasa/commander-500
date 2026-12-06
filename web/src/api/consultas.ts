@@ -69,15 +69,34 @@ export const useRegulamento = () =>
 export const useRodadasTemporada = (id: number) =>
   useQuery({ queryKey: chaves.rodadasTemporada(id), queryFn: () => requisitar<Rodada[]>(`/api/temporadas/${id}/rodadas`) })
 
-/** Dados ao vivo: busca de novo a cada intervalo para todo celular ver sorteio/resultados sem recarregar. */
+// Atualização automática (polling). Cada consulta mantém a Api ligada, então só consultamos rápido quando há algo
+// acontecendo. Com a aba escondida (celular bloqueado, outra aba na frente) o TanStack Query já para de consultar.
+/** Com rodada sorteada ou em andamento: de quanto em quanto tempo buscar mesas e resultados. */
+export const INTERVALO_AO_VIVO_MS = 20_000
+/** Sem nenhuma rodada acontecendo: só confere de vez em quando se começou uma. */
+export const INTERVALO_SEM_RODADA_MS = 5 * 60_000
+
+const estaAcontecendo = (rodada: Rodada) => rodada.situacao === 'Sorteada' || rodada.situacao === 'EmAndamento'
+
+/** Dados ao vivo de uma rodada: atualiza enquanto ela está sorteada ou em andamento e para quando termina. */
 export const useRodada = (id: number, intervaloMs = 0) =>
   useQuery({
     queryKey: chaves.rodada(id),
     queryFn: () => requisitar<Rodada>(`/api/rodadas/${id}`),
-    refetchInterval: (consulta) => (intervaloMs && consulta.state.data?.situacao !== 'Encerrada' ? intervaloMs : false),
+    refetchInterval: (consulta) => {
+      const rodada = consulta.state.data
+      if (!intervaloMs || rodada?.situacao === 'Encerrada') return false
+      return rodada && !estaAcontecendo(rodada) ? INTERVALO_SEM_RODADA_MS : intervaloMs
+    },
   })
-export const useRodadasAtuais = (intervaloMs = 15000) =>
-  useQuery({ queryKey: chaves.rodadasAtuais, queryFn: () => requisitar<Rodada[]>('/api/rodadas/atuais'), refetchInterval: intervaloMs })
+
+/** Rodadas sorteadas/em andamento de todas as temporadas: rápido quando há alguma, devagar quando não há. */
+export const useRodadasAtuais = (intervaloMs = INTERVALO_AO_VIVO_MS) =>
+  useQuery({
+    queryKey: chaves.rodadasAtuais,
+    queryFn: () => requisitar<Rodada[]>('/api/rodadas/atuais'),
+    refetchInterval: (consulta) => ((consulta.state.data ?? []).some(estaAcontecendo) ? intervaloMs : INTERVALO_SEM_RODADA_MS),
+  })
 
 // ---------- Consultas do admin
 export const useJogadores = () => useQuery({ queryKey: chaves.jogadores, queryFn: () => requisitar<Jogador[]>('/api/jogadores') })
