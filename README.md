@@ -5,7 +5,7 @@
 Sistema da liga de **Commander 500** (Magic: The Gathering) da Fantasy Store: ranking da temporada,
 estatísticas de comandantes, sorteio de mesas com timer ao vivo e área do lojista para conduzir as rodadas.
 
-**🔗 [fantasy500.vercel.app](https://fantasy500.vercel.app)** · [Especificação](SPEC.md) · [Guia de desenvolvimento](docs/DESENVOLVIMENTO.md)
+**🔗 [fantasy500.pages.dev](https://fantasy500.pages.dev)** · [Especificação](SPEC.md) · [Guia de desenvolvimento](docs/DESENVOLVIMENTO.md)
 
 ![.NET 9](https://img.shields.io/badge/.NET%209-512BD4?logo=dotnet&logoColor=white)
 ![C#](https://img.shields.io/badge/C%23-239120?logo=csharp&logoColor=white)
@@ -115,7 +115,8 @@ web/                             React 19 + Vite + TypeScript + Tailwind + TanSt
 ## Testes e publicação
 
 - **Mais de 100 testes xUnit** cobrindo sorteio, ranking da etapa e da temporada, desempates, estatísticas de comandantes e fluxo da rodada.
-- **CI/CD:** cada merge na `main` roda `dotnet test` e o build do site no GitHub Actions e, se tudo passar, publica na **Vercel**: o site e a Api (container Docker) ficam no mesmo domínio. O banco é PostgreSQL no **Supabase**.
+- **CI/CD:** todo PR e merge roda `dotnet test`, build e lint no GitHub Actions. A cada merge na `main`, o site é publicado no **Cloudflare Pages** e a Api (container Docker) no **Render**, ambos no plano grátis. O banco é PostgreSQL no **Supabase**.
+- **Plano grátis sem susto:** quando a Api está desligando por falta de acesso, o site mostra uma tela de espera com cronômetro e volta sozinho; as telas ao vivo só consultam rápido com rodada acontecendo, e a Api guarda as respostas públicas por 30 s.
 
 ## Rodando localmente
 

@@ -1,17 +1,15 @@
-# Publica o site + Api na Vercel sempre que algo entra na main (depois de rodar os testes).
-# Precisa de 3 segredos no GitHub (Settings → Secrets and variables → Actions):
-#   VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID   — passo a passo em docs/DEPLOY.md
-# Também dá para rodar na mão: aba Actions → "Publicar na Vercel" → Run workflow.
-name: Publicar na Vercel
+# Confere o projeto (testes da Api + build do site) em todo Pull Request e em todo merge na develop e na main.
+# A publicação em si é feita pelos próprios serviços, que acompanham a main:
+#   - Render (Api): publica sozinho quando muda algo em src/ (render.yaml)
+#   - Cloudflare Pages (site): publica sozinho a cada merge na main
+# Se esta conferência ficar vermelha num PR, não faça o merge.
+name: Testes e build
 
 on:
+  pull_request:
   push:
-    branches: [main]
+    branches: [main, develop]
   workflow_dispatch:
-
-concurrency:
-  group: publicar-producao
-  cancel-in-progress: false
 
 jobs:
   verificar:
@@ -30,15 +28,4 @@ jobs:
       - run: dotnet test
       - run: npm ci --prefix web
       - run: npm run build --prefix web
-
-  publicar:
-    name: Publicar (produção)
-    needs: verificar
-    runs-on: ubuntu-latest
-    env:
-      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-    steps:
-      - uses: actions/checkout@v4
-      - name: Enviar para a Vercel
-        run: npx --yes vercel@65.11.0 deploy --prod --yes --token "${{ secrets.VERCEL_TOKEN }}"
+      - run: npm run lint --prefix web

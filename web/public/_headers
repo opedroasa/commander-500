@@ -1,0 +1,4 @@
+# Cloudflare Pages: os arquivos em /assets têm o "hash" no nome (mudam de nome a cada publicação),
+# então o navegador pode guardá-los por 1 ano sem nunca mostrar versão velha.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

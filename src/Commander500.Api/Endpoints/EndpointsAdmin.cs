@@ -4,6 +4,7 @@ using Commander500.Aplicacao.Modelos;
 using Commander500.Aplicacao.Servicos;
 using Commander500.Dominio.Enumeradores;
 using Commander500.Dominio.Regras;
+using Commander500.Api.Comum;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Commander500.Api.Endpoints;
@@ -19,7 +20,8 @@ public static class EndpointsAdmin
                 await s.Entrar(envio) is { } resposta ? Results.Ok(resposta) : Results.Problem("E-mail ou senha inválidos.", statusCode: 401))
             .WithTags("Autenticação").AllowAnonymous();
 
-        var api = app.MapGroup("/api").RequireAuthorization(PoliticaAdmin);
+        // Toda alteração do admin limpa o cache das páginas públicas (Comum/CachePublico.cs).
+        var api = app.MapGroup("/api").RequireAuthorization(PoliticaAdmin).AddEndpointFilter(CachePublico.LimparAposAlteracao);
 
         // ----- Jogadores
         var jogadores = api.MapGroup("/jogadores").WithTags("Admin · Jogadores");

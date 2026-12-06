@@ -1,31 +1,32 @@
-# PLANO B (não usado hoje). A publicação oficial é Vercel (site + Api) + Supabase (banco): veja docs/DEPLOY.md.
-# Se um dia a Api precisar sair da Vercel, o Render roda a mesma imagem Docker de graça:
+# Api no Render (plano grátis), lida pelo Render ao criar o serviço por Blueprint:
 # Render → New → Blueprint → escolher este repositório. As variáveis com `sync: false` são pedidas na criação.
+# Passo a passo completo em docs/DEPLOY.md. O site fica no Cloudflare Pages e o banco no Supabase.
 services:
   - type: web
-    name: commander500-api
+    name: commander500-api            # vira https://commander500-api.onrender.com (se o nome estiver livre)
     runtime: docker
-    plan: free
-    region: virginia
+    plan: free                        # 512 MB, 0,1 CPU, 750 h/mês por conta; desliga após 15 min sem acesso
+    region: virginia                  # não há região no Brasil; Virginia é a mais perto do banco (São Paulo)
     dockerfilePath: ./src/Dockerfile
     dockerContext: ./src
     healthCheckPath: /saude
-    autoDeploy: true
-    buildFilter:                # só publica a Api de novo quando mudam arquivos do backend
+    branch: main
+    autoDeploy: true                  # publica sozinho a cada merge na main...
+    buildFilter:                      # ...mas só quando muda algo da Api (mudança só no site não refaz a Api)
       paths:
         - src/**
     envVars:
       - key: ASPNETCORE_ENVIRONMENT
         value: Production
-      - key: DATABASE_URL       # connection string do Supabase (Session pooler)
+      - key: ConnectionStrings__Padrao    # Supabase (Transaction pooler, porta 6543): ver docs/DEPLOY.md
         sync: false
-      - key: Jwt__Chave         # segredo aleatório gerado pelo Render
+      - key: Jwt__Chave                   # segredo aleatório gerado pelo Render
         generateValue: true
-      - key: Admin__Email
+      - key: Cors__OrigensPermitidas      # endereço do site no Cloudflare Pages, ex.: https://fantasy500.pages.dev
         sync: false
-      - key: Admin__Senha
-        sync: false
-      - key: Cors__OrigensPermitidas   # endereço do site na Vercel
+      - key: Fotos__SupabaseUrl
+        value: https://zduclzhcdivazxhfkrmr.supabase.co
+      - key: Fotos__SupabaseChave         # secret key do Supabase (sb_secret_…)
         sync: false
       - key: Semente__DadosDemonstracao
         value: "false"

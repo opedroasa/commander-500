@@ -1,0 +1,3 @@
+# Cloudflare Pages: o site é um SPA (React Router). Qualquer endereço que não seja arquivo (ex.: /ao-vivo, /jogadores/3)
+# devolve o index.html, e o React mostra a tela certa. Assim recarregar a página ou abrir um link direto funciona.
+/*    /index.html   200

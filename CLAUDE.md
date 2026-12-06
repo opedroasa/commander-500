@@ -47,7 +47,7 @@ src/Commander500.Infraestrutura/   EF Core + PostgreSQL e serviços técnicos
   Scryfall/                        ClienteScryfall (cache + 100 ms entre chamadas), ServicoEnriquecimentoScryfall (rotina em 2º plano)
   Seguranca/                       OpcoesJwt, GeradorTokenJwt, ServicoSenha
   Fotos/                           OpcoesFotos, ArmazenamentoFotosSupabase (produção), ArmazenamentoFotosLocal (dev, pasta fotos-local/)
-src/Commander500.Api/              Program.cs, Endpoints/ (EndpointsPublicos, EndpointsAdmin), Comum/TratadorErros
+src/Commander500.Api/              Program.cs, Endpoints/ (EndpointsPublicos, EndpointsAdmin), Comum/TratadorErros, Comum/CachePublico
 tests/Commander500.Testes/         xUnit, testa Dominio/Regras com grafo em memória (MontadorRodada, FabricaDecks)
 web/                               React 19 + Vite + TS + Tailwind v4, mobile-first (projeto Commander500.Web.esproj na solução)
   src/api/                         cliente.ts (fetch + JWT), tipos.ts (espelha Modelos/), consultas.ts (TanStack Query)
@@ -56,7 +56,7 @@ web/                               React 19 + Vite + TS + Tailwind v4, mobile-fi
                                    RankingComandantes, SeletorComandante (busca Scryfall), JanelaDeck, JanelaPerfilJogador,
                                    MontagemMesas (mesas à mão + quem começa), EditorRegulamento (TipTap), Fotos (JanelaFoto, FotoDestaque),
                                    FundoAnimado (brasas e símbolos de mana), GraficoEvolucao (taxa de vitória por mês),
-                                   Paginacao, FiltroCores, Numeros, comum.tsx
+                                   Paginacao, FiltroCores, Numeros, AvisoServidor (tela "servidor acordando"), comum.tsx
   src/paginas/publico/             PaginaInicial (banner da temporada + próxima etapa), PaginaTemporada (ranking/etapas/comandantes),
                                    PaginaComandantes, PaginasAoVivo (Ao vivo + Rodada), PaginaRegras, PaginaHallDaFama,
                                    PaginaListaJogadores (/jogadores), PaginaJogador (/jogadores/:id), PaginaComandante (/comandantes/:chave)
@@ -64,14 +64,15 @@ web/                               React 19 + Vite + TS + Tailwind v4, mobile-fi
                                    PaginaTemporadas (pontuação, próxima etapa, mesa final), PaginaEditarRegras, PaginaAdministradores, PaginaConfiguracoes
   src/utilitarios/                 formatacao, relogio, tema, comandantes, fotos (reduz a foto antes de enviar), paginacao (usePaginacao)
 docker-compose.yml                 Postgres local (serviço "banco") + perfil "api" opcional
-src/Dockerfile                     imagem da Api (contexto = pasta src/; usada pela Vercel, docker-compose e Render)
+src/Dockerfile                     imagem da Api (contexto = pasta src/; usada pelo Render e pelo docker-compose)
 scripts/dev.ps1, dev.sh            sobe banco + Api (que abre o site) com um comando (guia completo no README.md)
 .vscode/                           F5 no VS Code (mesmo fluxo do Visual Studio)
-vercel.json, .vercelignore        publicação na Vercel: serviço "site" (web/, Vite) + serviço "api" (src/, container) no mesmo domínio
-.github/workflows/publicar.yml     merge na main → dotnet test + build do site → vercel deploy --prod
-.github/workflows/manter-supabase-acordado.yml   quarta 14h e sábado 12h (Brasília): GET /api/temporadas para o Supabase não pausar
-docs/DEPLOY.md, docs/MANUAL-PEDRO.md   passo a passo da publicação (Vercel + Supabase) e dos acessos
-render.yaml                        plano B (Api no Render), não usado
+render.yaml                        Api no Render (Blueprint: Docker, plano free, Virginia, variáveis)
+web/public/_redirects, _headers    site no Cloudflare Pages (SPA: tudo cai no index.html; cache dos /assets)
+.github/workflows/publicar.yml     "Testes e build": dotnet test + build + lint em todo PR e merge (quem publica são Render e Cloudflare)
+.github/workflows/manter-supabase-acordado.yml   quarta 14h e sábado 12h (Brasília): GET /api/temporadas para o Supabase não pausar (vars.ENDERECO_API)
+docs/DEPLOY.md, docs/MANUAL-PEDRO.md   passo a passo da publicação (Render + Cloudflare Pages + Supabase) e dos acessos
+vercel.json, .vercelignore        da publicação antiga na Vercel (até 12/2026), não usados
 ```
 
 Caminho de uma requisição: tela React → `consultas.ts` → endpoint (Api) → serviço (Aplicação) → regras (Domínio) → `IContextoBanco` (EF).
@@ -97,7 +98,7 @@ npm run build --prefix web                     # tsc -b + vite build → web/dis
 npm run lint --prefix web                      # oxlint
 ```
 
-`VITE_API_URL` (ver `web/.env.example`) fica vazio em dev e na Vercel (site e Api no mesmo domínio); só é usado se a Api for para outro domínio.
+`VITE_API_URL` (ver `web/.env.example`) fica vazio em dev (o Vite repassa `/api`); em produção (Cloudflare Pages) é o endereço da Api no Render.
 `dotnet ef` é ferramenta local (`.config/dotnet-tools.json`); rode `dotnet tool restore` numa máquina nova.
 Swagger: `/swagger` (a raiz `/` redireciona; o perfil **so-api** abre o navegador nele, o perfil **http** abre o site). Saúde: `/saude`.
 Admin de dev: `admin@fantasystore.local` / `admin123`.
@@ -116,7 +117,7 @@ A porta 5080 também é usada pela Gestão Rastreio Wiki (outro projeto do Pedro
 | `Swagger__Habilitado` | padrão `true` |
 | `Scryfall__Habilitado` | padrão `true`: rotina em 2º plano que busca arte/cores dos comandantes salvos só com o nome |
 | `Fotos__SupabaseUrl`, `Fotos__SupabaseChave`, `Fotos__Bucket` | fotos no Supabase Storage (bucket público `fotos`); sem elas, pasta local `fotos-local/` (só dev) |
-| `PORT` | se definido, a Api escuta nessa porta (Dockerfile e Vercel: `8080`) |
+| `PORT` | se definido, a Api escuta nessa porta (Dockerfile: `8080`; o Render informa a dele) |
 
 ## Convenções
 
@@ -192,14 +193,23 @@ A porta 5080 também é usada pela Gestão Rastreio Wiki (outro projeto do Pedro
 - **Próxima etapa**: `Temporada.ProximaEtapaEm` (UTC) e `PrazoListas` aparecem no banner da página inicial; não dependem da trava.
 - **Regulamento**: um registro com HTML do editor visual (TipTap), mostrado em `/regras` (sanitizado com DOMPurify) e editado
   em `/admin/regras`. O semeador grava o texto do tratado quando o banco ainda não tem regulamento.
-- **Publicação** (decisão de 19/11/2026): Vercel (site + Api no mesmo projeto, Api pelo *Container Runtime*, em Beta) +
-  Supabase (Postgres, Session pooler, Data API desligada). Sem CORS/`VITE_API_URL` em produção. Deploy pelo GitHub
-  Actions com token porque o repositório é privado de outra conta (o Hobby da Vercel não publica commits de terceiros).
+- **Publicação** (decisão de 05/12/2026, depois de a Vercel grátis pausar a conta por cota de memória): site no
+  **Cloudflare Pages** (`VITE_API_URL` = Api), Api no **Render** grátis (Docker, 512 MB/0,1 CPU, desliga após 15 min sem
+  acesso; ping do cron-job.org a cada 10 min em `/saude`) e banco no **Supabase** (Transaction pooler 6543, Data API
+  desligada). Endereços diferentes: CORS em `Cors__OrigensPermitidas`. Render e Cloudflare publicam sozinhos a partir da
+  `main`; o Actions só confere. Sem cartão em nenhum serviço, para nunca haver cobrança.
+- **Economia de Api** (05/12/2026): `useRodadasAtuais`/`useRodada` consultam a cada 20 s só com rodada Sorteada/EmAndamento
+  (sem rodada, 5 min); `staleTime` de 60 s no navegador; `CachePublico` guarda as respostas públicas por 30 s (output
+  cache, tag "publico") e o filtro do grupo admin limpa o cache a cada POST/PUT/PATCH/DELETE. `/api/rodadas/*` fica fora
+  do cache porque leva `AgoraServidor` (o cronômetro acerta o relógio por ele). Pedidos com login nunca usam o cache.
+- **Servidor acordando**: `api/cliente.ts` marca o servidor como "acordando" quando uma resposta passa de 8 s, a conexão
+  falha ou chega um 5xx que não é JSON (página da plataforma, não da nossa Api); `AvisoServidor` mostra a tela com
+  cronômetro, confere `/saude` a cada 4 s e, quando volta, some e invalida as consultas. Envio de foto não dispara o aviso.
 - **Administradores** (19/11/2026): cadastrados pela tela `/admin/administradores` (qualquer admin cria, troca senha e
   exclui; ninguém exclui a si mesmo nem o último). A configuração só cria o primeiro. O `OnTokenValidated` do JWT confere
   se o admin ainda existe, então quem é excluído perde o acesso na hora (1 consulta por requisição do admin).
 - **Supabase com RLS ligado** em todas as tabelas, sem políticas (a Api usa `postgres`, que tem BYPASSRLS) + gatilho
-  `ligar_rls_tabelas_novas` para as tabelas criadas por migrations. Produção: `fantasy500.vercel.app`.
+  `ligar_rls_tabelas_novas` para as tabelas criadas por migrations. Produção: site no Cloudflare Pages, Api no Render.
 - **Fotos do top** (21/11/2026): etapa e temporada têm `CaminhoFoto` + `LegendaFoto`. O site reduz a foto para 1600 px
   em JPEG antes de enviar; a Api valida (JPG/PNG/WEBP, até 5 MB) e grava pelo `IArmazenamentoFotos`. O nome do arquivo
   leva a data (`etapas/12-20261121143005.jpg`) para nunca vir do cache; trocar a foto apaga a antiga.
