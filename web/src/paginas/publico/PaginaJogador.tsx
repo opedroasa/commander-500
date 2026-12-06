@@ -1,4 +1,5 @@
 import { ArrowLeft, CircleCheck, CircleX, Clock, Crown, ExternalLink, Medal, Skull, Swords, Trophy, type LucideIcon } from 'lucide-react'
+import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { usePaginaJogador } from '../../api/consultas'
 import type { Confronto, SituacaoDeck } from '../../api/tipos'
@@ -6,13 +7,19 @@ import { ArteComandante, CoresMana } from '../../componentes/ArteComandante'
 import { CaixaErro, Carregando, LegendaSiglas, Vazio } from '../../componentes/comum'
 import { GraficoEvolucao } from '../../componentes/GraficoEvolucao'
 import { GradeNumeros, Numero } from '../../componentes/Numeros'
+import { Paginacao } from '../../componentes/Paginacao'
+import { usePaginacao } from '../../utilitarios/paginacao'
 import { identidadeCombinada } from '../../utilitarios/comandantes'
 import { estiloSituacaoDeck, formatarData, formatarPercentual, nomeComApelido } from '../../utilitarios/formatacao'
+
+const TamanhosConfrontos = [10, 25, 50, 100, 250, 500]
 
 /** Página completa do jogador: números, evolução mês a mês, temporadas, decks, rivalidades e etapas vencidas. */
 export function PaginaJogador() {
   const id = Number(useParams().id)
   const pagina = usePaginaJogador(id)
+  // Adversários: 10 na tela (exceção), com as mesmas opções das outras listas.
+  const { itensDaPagina: confrontosDaPagina, estado: estadoConfrontos } = usePaginacao(pagina.data?.confrontos ?? [], String(id), TamanhosConfrontos)
   if (pagina.isPending) return <Carregando />
   if (pagina.error) return <CaixaErro erro={pagina.error} aoTentarDeNovo={() => pagina.refetch()} />
   const j = pagina.data
@@ -44,18 +51,18 @@ export function PaginaJogador() {
         <Numero rotulo="Vitórias" valor={j.geral.vitorias} destaque />
         <Numero rotulo="% de vitória" valor={formatarPercentual(j.geral.percentualVitoria)} />
         <Numero rotulo="Empates" valor={j.geral.empates} />
-        <Numero rotulo="Byes" valor={j.geral.byes} />
+        <Numero rotulo="Títulos" valor={j.titulos} detalhe="temporadas" />
         <Numero rotulo="Etapas vencidas" valor={j.etapasVencidas.length} />
       </GradeNumeros>
 
       <section className="cartao p-4"><GraficoEvolucao pontos={j.evolucao} /></section>
 
-      {(j.nemesis || j.vitimaFavorita) && (
+      {j.confrontos.length > 0 && (
         <section>
           <h2 className="mb-3 flex items-center gap-2 text-lg font-bold text-zinc-50"><Swords className="size-5 text-amber-400" aria-hidden />Rivalidades</h2>
           <div className="grid gap-3 sm:grid-cols-2">
-            {j.nemesis && <CartaoRival tipo="nemesis" confronto={j.nemesis} />}
-            {j.vitimaFavorita && <CartaoRival tipo="vitima" confronto={j.vitimaFavorita} />}
+            <CartaoRival tipo="nemesis" confrontos={j.nemesis} minimo={j.minimoVitoriasRivalidade} />
+            <CartaoRival tipo="vitima" confrontos={j.vitimasFavoritas} minimo={j.minimoVitoriasRivalidade} />
           </div>
           {j.confrontos.length > 0 && (
             <div className="cartao mt-3 overflow-x-auto">
@@ -69,9 +76,14 @@ export function PaginaJogador() {
                   </tr>
                 </thead>
                 <tbody>
-                  {j.confrontos.map((c) => (
+                  {confrontosDaPagina.map((c) => (
                     <tr key={c.idJogador} className="border-b border-zinc-800/60 last:border-0">
-                      <td className="px-3 py-2"><Link to={`/jogadores/${c.idJogador}`} className="font-medium text-zinc-100 hover:text-amber-300 hover:underline">{c.nome}</Link></td>
+                      <td className="px-3 py-2">
+                        <Link to={`/jogadores/${c.idJogador}`} className="font-medium text-zinc-100 hover:text-amber-300 hover:underline">{c.nome}</Link>
+                        {/* marca na tabela todos os nêmesis / vítimas (inclusive os empatados que no cartão ficam no "+N") */}
+                        {j.nemesis.some((n) => n.idJogador === c.idJogador) && <Skull className="ml-1.5 inline size-3.5 text-red-300" aria-label="Nêmesis" />}
+                        {j.vitimasFavoritas.some((v) => v.idJogador === c.idJogador) && <Crown className="ml-1.5 inline size-3.5 text-emerald-300" aria-label="Vítima favorita" />}
+                      </td>
                       <td className="px-2 py-2 text-right">{c.mesas}</td>
                       <td className="px-2 py-2 text-right">{c.vitoriasDoJogador}</td>
                       <td className="px-3 py-2 text-right">{c.vitoriasDoAdversario}</td>
@@ -81,6 +93,7 @@ export function PaginaJogador() {
               </table>
             </div>
           )}
+          <Paginacao estado={estadoConfrontos} rotulo="adversários" />
         </section>
       )}
 
@@ -162,27 +175,67 @@ export function PaginaJogador() {
       <LegendaSiglas itens={[
         ['#', 'posição na temporada'], ['Pts', 'pontos'], ['P', 'partidas'], ['V', 'vitórias'],
         ['Melhor deck', 'maior % de vitória com 3 ou mais partidas'],
-        ['Nêmesis', 'quem mais venceu mesas com ele junto'], ['Vítima favorita', 'de quem ele mais venceu'],
+        ['Nêmesis', `quem mais venceu mesas com ele junto (a partir de ${j.minimoVitoriasRivalidade} vitórias)`],
+        ['Vítima favorita', `de quem ele mais venceu (a partir de ${j.minimoVitoriasRivalidade} vitórias)`],
+        ['Desempate', 'mais vitórias → maior aproveitamento (vitórias ÷ mesas juntos) → vitória mais recente; persistindo, aparecem todos'],
       ]} />
     </div>
   )
 }
 
-function CartaoRival({ tipo, confronto }: { tipo: 'nemesis' | 'vitima'; confronto: Confronto }) {
+/**
+ * Cartão do nêmesis ou da vítima favorita. Sem ninguém no mínimo de vitórias: aviso de que ainda não há.
+ * Empatados em tudo: o 1º nome (ordem alfabética) + botão "+N" que mostra os outros dentro do próprio cartão.
+ */
+function CartaoRival({ tipo, confrontos, minimo }: { tipo: 'nemesis' | 'vitima'; confrontos: Confronto[]; minimo: number }) {
+  const [verTodos, definirVerTodos] = useState(false)
   const nemesis = tipo === 'nemesis'
+  const [primeiro, ...outros] = confrontos
+  const descricao = (c: Confronto) =>
+    `${nemesis ? `venceu ${c.vitoriasDoAdversario}` : `perdeu ${c.vitoriasDoJogador}`} de ${c.mesas} mesa${c.mesas === 1 ? '' : 's'} juntos`
+
   return (
-    <Link to={`/jogadores/${confronto.idJogador}`} className="cartao flex items-center gap-3 p-4 transition hover:border-zinc-600">
-      <span className={`grid size-11 shrink-0 place-items-center rounded-full ${nemesis ? 'bg-red-950 text-red-300' : 'bg-emerald-950 text-emerald-300'}`}>
+    <div className="cartao flex items-start gap-3 p-4">
+      <span className={`grid size-11 shrink-0 place-items-center rounded-full ${!primeiro ? 'bg-zinc-800 text-zinc-500'
+        : nemesis ? 'bg-red-950 text-red-300' : 'bg-emerald-950 text-emerald-300'}`}>
         {nemesis ? <Skull className="size-5" aria-hidden /> : <Crown className="size-5" aria-hidden />}
       </span>
-      <span className="min-w-0">
-        <span className="block text-xs font-medium uppercase tracking-wide text-zinc-400">{nemesis ? 'Nêmesis' : 'Vítima favorita'}</span>
-        <span className="block font-semibold text-zinc-100 break-words">{confronto.nome}</span>
-        <span className="block text-xs text-zinc-400">
-          {nemesis ? `venceu ${confronto.vitoriasDoAdversario}` : `perdeu ${confronto.vitoriasDoJogador}`} de {confronto.mesas} mesa{confronto.mesas === 1 ? '' : 's'} juntos
-        </span>
-      </span>
-    </Link>
+      <div className="min-w-0 flex-1">
+        <div className="text-xs font-medium uppercase tracking-wide text-zinc-400">{nemesis ? 'Nêmesis' : 'Vítima favorita'}</div>
+        {!primeiro ? (
+          <>
+            <div className="font-semibold text-zinc-300">Ainda não tem</div>
+            <div className="text-xs text-zinc-500">
+              Aparece quando {nemesis ? 'alguém vencer' : 'ele vencer'} {minimo} mesas {nemesis ? 'com ele junto' : 'com a mesma pessoa junto'}.
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center gap-x-2">
+              <Link to={`/jogadores/${primeiro.idJogador}`} className="font-semibold text-zinc-100 break-words hover:text-amber-300 hover:underline">{primeiro.nome}</Link>
+              {outros.length > 0 && (
+                <button type="button" onClick={() => definirVerTodos(!verTodos)} aria-expanded={verTodos}
+                  className="rounded-full bg-zinc-800 px-2 py-0.5 text-xs font-semibold text-zinc-200 hover:bg-zinc-700"
+                  title={verTodos ? 'Esconder os empatados' : `Ver os ${outros.length} empatados`}>
+                  {verTodos ? 'menos' : `+${outros.length}`}
+                </button>
+              )}
+            </div>
+            <div className="text-xs text-zinc-400">{descricao(primeiro)}{outros.length > 0 && ' (empatados)'}</div>
+            {verTodos && (
+              <ul className="mt-2 space-y-0.5 border-t border-zinc-800 pt-2 text-sm">
+                {outros.map((c) => (
+                  <li key={c.idJogador}>
+                    <Link to={`/jogadores/${c.idJogador}`} className="font-medium text-zinc-100 hover:text-amber-300 hover:underline">{c.nome}</Link>
+                    <span className="ml-1.5 text-xs text-zinc-400">{descricao(c)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+      </div>
+    </div>
   )
 }
 

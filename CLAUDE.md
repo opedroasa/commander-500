@@ -213,7 +213,14 @@ A porta 5080 também é usada pela Gestão Rastreio Wiki (outro projeto do Pedro
   "12-34" para dupla). Título do comandante = temporada encerrada em que o campeão jogou mais com ele. Melhor deck = maior
   % com 3+ partidas. Nêmesis = quem mais venceu mesas com o jogador junto. No ranking/mesas o nome abre a janela do jogador,
   com "Ver perfil completo" abrindo a página em outra aba.
-- **Filtro de cor dos comandantes** = exatamente as cores marcadas (C = incolor). **Paginação** no navegador: 50 por página
-  (100/250/500) em comandantes, jogadores, ranking da temporada, Hall da Fama e admin (jogadores e decks).
+- **Nêmesis e vítima favorita** (29/11/2026): só a partir de **2 vitórias** sobre/da mesma pessoa
+  (`CalculadoraDesempenho.MinimoVitoriasRivalidade`; abaixo disso o cartão diz "Ainda não tem"). Desempate: mais vitórias →
+  maior aproveitamento (vitórias ÷ mesas juntos) → vitória mais recente → persistindo, **todos** aparecem (cartão com o 1º
+  em ordem alfabética + "+N"; na tabela de confrontos todos ganham o ícone).
+- **Derrotas e byes não aparecem nos perfis** (página e janela do jogador), decisão de 29/11/2026: derrota é desconfortável
+  de destacar. O perfil mostra Partidas, Vitórias, % de vitória, Empates, Títulos e Etapas vencidas.
+- **Filtro de cor dos comandantes** = exatamente as cores marcadas (C = incolor). **Paginação** no navegador: 25 por página
+  (50/100/250/500) em comandantes, jogadores, ranking da temporada, Hall da Fama e admin (jogadores e decks); adversários
+  no perfil do jogador começam em 10 (`usePaginacao(itens, filtro, tamanhos)`).
 - Arquitetura limpa com **serviços de aplicação** (sem MediatR) e banco **PostgreSQL** com nomes de tabela = nome do DbSet
   (sem `TB_`). Decisão do Pedro em 18/11/2026; as migrations recomeçaram do zero (`Inicial`).

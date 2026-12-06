@@ -143,14 +143,15 @@ public record ConfrontoResposta(int IdJogador, string Nome, int Mesas, int Vitor
 
 /// <summary>Página completa do jogador.</summary>
 /// <param name="IdMelhorDeck">Maior % de vitória com 3+ partidas (ou o de mais vitórias).</param>
-/// <param name="Nemesis">Quem mais venceu mesas com ele junto.</param>
-/// <param name="VitimaFavorita">De quem ele mais venceu.</param>
+/// <param name="Nemesis">Quem mais venceu mesas com ele junto (vazio = ainda não há; vários = empatados em tudo).</param>
+/// <param name="VitimasFavoritas">De quem ele mais venceu (mesmas regras do nêmesis).</param>
+/// <param name="MinimoVitoriasRivalidade">Vitórias sobre/da mesma pessoa a partir das quais aparece nêmesis ou vítima.</param>
 public record PaginaJogadorResposta(
     int Id, string Nome, string? Apelido, bool Ativo, DateTime DataCadastro,
     EstatisticasJogadorResposta Geral, int Titulos, IReadOnlyList<TemporadaDoJogadorResposta> Temporadas,
     IReadOnlyList<ReferenciaEtapaResposta> EtapasVencidas, IReadOnlyList<DeckDoJogadorResposta> Decks, int? IdMelhorDeck,
-    IReadOnlyList<PontoMensalResposta> Evolucao, ConfrontoResposta? Nemesis, ConfrontoResposta? VitimaFavorita,
-    IReadOnlyList<ConfrontoResposta> Confrontos);
+    IReadOnlyList<PontoMensalResposta> Evolucao, IReadOnlyList<ConfrontoResposta> Nemesis, IReadOnlyList<ConfrontoResposta> VitimasFavoritas,
+    int MinimoVitoriasRivalidade, IReadOnlyList<ConfrontoResposta> Confrontos);
 
 /// <summary>Título de temporada conquistado com o comandante (o campeão usou mais esse deck na temporada).</summary>
 public record TituloComandanteResposta(int IdTemporada, string NomeTemporada, int IdJogador, string NomeJogador);
