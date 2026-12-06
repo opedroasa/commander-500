@@ -29,8 +29,10 @@ import { PaginaTemporada } from './paginas/publico/PaginaTemporada'
 const cacheConsultas = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 10_000,
-      // A Api no plano grátis (Vercel) desliga quando fica parada e leva alguns segundos para ligar: tenta de novo em erro de rede, nunca em erro 4xx.
+      // Dados públicos mudam pouco (ranking e estatísticas só mudam quando uma rodada é encerrada). Guardar por 1 minuto
+      // evita consultar a Api a cada troca de tela; o admin continua vendo na hora, porque cada alteração invalida o cache.
+      staleTime: 60_000,
+      // A Api no plano grátis desliga quando fica parada e leva um tempo para ligar: tenta de novo em erro de rede, nunca em erro 4xx.
       retry: (tentativas, erro) => (erro instanceof ErroApi && erro.status >= 400 && erro.status < 500 ? false : tentativas < 3),
       retryDelay: (tentativa) => Math.min(1000 * 2 ** tentativa, 8000),
     },

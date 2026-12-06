@@ -1,13 +1,11 @@
 import { Search, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { useRodada, useRodadasAtuais } from '../../api/consultas'
+import { INTERVALO_AO_VIVO_MS, useRodada, useRodadasAtuais } from '../../api/consultas'
 import type { Rodada } from '../../api/tipos'
 import { CabecalhoPagina, CaixaErro, Carregando, SeloSituacaoRodada, Vazio } from '../../componentes/comum'
 import { QuadroRodada } from '../../componentes/QuadroRodada'
 import { chaveBusca, formatarData } from '../../utilitarios/formatacao'
-
-const INTERVALO_ATUALIZACAO_MS = 10_000
 
 /** Busca "encontre sua mesa": destaca os jogadores cujo nome combina, em todas as rodadas exibidas. */
 function useBuscaLugar(rodadas: Rodada[] | undefined) {
@@ -50,7 +48,7 @@ function useBuscaLugar(rodadas: Rodada[] | undefined) {
 
 /** /ao-vivo — todas as rodadas sorteadas / em andamento das temporadas ativas. */
 export function PaginaAoVivo() {
-  const rodadas = useRodadasAtuais(INTERVALO_ATUALIZACAO_MS)
+  const rodadas = useRodadasAtuais(INTERVALO_AO_VIVO_MS)
   const { destacados, campo } = useBuscaLugar(rodadas.data)
 
   return (
@@ -79,7 +77,7 @@ export function PaginaAoVivo() {
 /** /rodadas/:id — uma rodada (ao vivo enquanto aberta, resultados depois de encerrada). */
 export function PaginaRodada() {
   const id = Number(useParams().id)
-  const rodada = useRodada(id, INTERVALO_ATUALIZACAO_MS)
+  const rodada = useRodada(id, INTERVALO_AO_VIVO_MS)
   const dados = rodada.data
   const { destacados, campo } = useBuscaLugar(dados ? [dados] : undefined)
 
