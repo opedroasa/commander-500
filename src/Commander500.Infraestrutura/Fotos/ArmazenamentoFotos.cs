@@ -9,7 +9,7 @@ namespace Commander500.Infraestrutura.Fotos;
 /// <summary>
 /// Configuração das fotos (seção "Fotos" / variáveis Fotos__…).
 /// Com <see cref="SupabaseUrl"/> e <see cref="SupabaseChave"/> preenchidos, as fotos vão para o Supabase Storage;
-/// sem eles, ficam numa pasta local servida pela Api (bom para desenvolvimento; na Vercel a pasta some a cada deploy).
+/// sem eles, ficam numa pasta local servida pela Api (bom para desenvolvimento; no Render a pasta some a cada deploy).
 /// </summary>
 public class OpcoesFotos
 {

@@ -72,7 +72,6 @@ web/public/_redirects, _headers    site no Cloudflare Pages (SPA: tudo cai no in
 .github/workflows/publicar.yml     "Testes e build": dotnet test + build + lint em todo PR e merge (quem publica são Render e Cloudflare)
 .github/workflows/manter-supabase-acordado.yml   quarta 14h e sábado 12h (Brasília): GET /api/temporadas para o Supabase não pausar (vars.ENDERECO_API)
 docs/DEPLOY.md, docs/MANUAL-PEDRO.md   passo a passo da publicação (Render + Cloudflare Pages + Supabase) e dos acessos
-vercel.json, .vercelignore        da publicação antiga na Vercel (até 12/2026), não usados
 ```
 
 Caminho de uma requisição: tela React → `consultas.ts` → endpoint (Api) → serviço (Aplicação) → regras (Domínio) → `IContextoBanco` (EF).

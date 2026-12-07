@@ -6,7 +6,7 @@
   -->
   <PropertyGroup>
     <StartupCommand>npm run dev</StartupCommand>
-    <!-- Compilar no Visual Studio só instala as dependências (npm install); o build de produção é feito pela Vercel. -->
+    <!-- Compilar no Visual Studio só instala as dependências (npm install); o build de produção é feito pelo Cloudflare Pages. -->
     <ShouldRunBuildScript>false</ShouldRunBuildScript>
     <!-- Fora do Visual Studio (dotnet build / dotnet test) não mexe no npm. -->
     <ShouldRunNpmInstall Condition="'$(BuildingInsideVisualStudio)' != 'true'">false</ShouldRunNpmInstall>

@@ -13,7 +13,7 @@
     "Um play só": em desenvolvimento, ao iniciar a Api (F5 no Visual Studio ou dotnet run), o SpaProxy
     roda "npm run dev" na pasta web/ e abre o navegador no site (http://localhost:5173).
     Só liga com ASPNETCORE_HOSTINGSTARTUPASSEMBLIES=Microsoft.AspNetCore.SpaProxy (perfil "http" do launchSettings.json);
-    em produção (Docker/Vercel) não faz nada.
+    em produção (Docker/Render) não faz nada.
   -->
   <PropertyGroup>
     <SpaRoot>..\..\web\</SpaRoot>

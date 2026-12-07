@@ -34,8 +34,8 @@ Por que saímos da Vercel: a conta grátis foi pausada em 04/12/2026 por passar 
    → **Configure** → em *Repository access*, inclua `commander-500` → **Save**.
 2. **Variável `ENDERECO_API`** (para a rotina que mantém o Supabase acordado): repositório → **Settings → Secrets and
    variables → Actions → Variables → New repository variable** → `ENDERECO_API` = endereço da Api no Render.
-3. Os segredos antigos `VERCEL_TOKEN`, `VERCEL_ORG_ID` e `VERCEL_PROJECT_ID` não são mais usados: pode apagar
-   (Settings → Secrets and variables → Actions).
+3. Os segredos antigos `VERCEL_TOKEN`, `VERCEL_ORG_ID` e `VERCEL_PROJECT_ID` já foram apagados (07/12/2026), e o
+   token da Vercel também foi revogado.
 
 ---
 

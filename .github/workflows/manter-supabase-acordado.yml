@@ -40,5 +40,5 @@ jobs:
             fi
             sleep 20
           done
-          echo "A Api não respondeu com 200. Confira o painel do Supabase e da Vercel."
+          echo "A Api não respondeu com 200. Confira o painel do Supabase e do Render."
           exit 1

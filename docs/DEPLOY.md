@@ -22,8 +22,8 @@ Ordem: **Supabase (já pronto) → Render → Cloudflare Pages → ligar os dois
 
 > **Por que saímos da Vercel (05/12/2026):** no plano grátis da Vercel a Api passou da cota de memória (360 GB-hora/mês)
 > e a conta foi pausada. A Api ficava ligada ~12 h por dia, porque o site consultava a cada 10–15 s. O Render grátis dá
-> 750 h/mês de servidor (dá para ficar ligado o mês todo) e não cobra sem cartão. Os arquivos `vercel.json` e
-> `.vercelignore` não são mais usados.
+> 750 h/mês de servidor (dá para ficar ligado o mês todo) e não cobra sem cartão. Os arquivos da Vercel
+> (`vercel.json` e `.vercelignore`) foram removidos do repositório em 07/12/2026.
 
 ---
 
