@@ -1,9 +1,9 @@
-import { AlertTriangle, Check, ExternalLink, Flag, Handshake, LayoutGrid, Pencil, Play, Plus, Search, Shuffle, Trash2, Trophy, Users } from 'lucide-react'
+import { AlertTriangle, Check, ExternalLink, Flag, Handshake, LayoutGrid, Pencil, Play, Plus, Search, Shuffle, Trash2, Trophy, Undo2, Users } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import {
   useCriarRodada, useDecks, useDefinirParticipantes, useEncerrarRodada, useExcluirRodada, useIniciarRodada, useJogadores,
-  useRegistrarResultadoMesa, useRodada, useRodadasTemporada, useSortearRodada, useTrocarDeck,
+  useRegistrarColocacoesMesa, useRegistrarResultadoMesa, useRodada, useRodadasTemporada, useSortearRodada, useTrocarDeck,
 } from '../../api/consultas'
 import type { Deck, Mesa, Rodada } from '../../api/tipos'
 import { CaixaErro, Carregando, ErroEmLinha, SeloSituacaoDeck, SeloSituacaoRodada, Vazio } from '../../componentes/comum'
@@ -34,7 +34,7 @@ export function PaginaConducaoRodada() {
   const r = rodada.data
   const passoAtual = passos.findIndex((p) => p.situacao === r.situacao)
   const podeExcluir = r.situacao === 'Rascunho' || r.situacao === 'Sorteada'
-  const titulo = r.etapaFinal
+  const titulo = r.formatoFinalEtapa === 'MesaUnica' ? 'Mesa final' : r.etapaFinal
     ? `Mesa final · Rodada ${r.numeroNaEtapa}${r.rodadasPrevistasEtapa ? ` de ${r.rodadasPrevistasEtapa}` : ''}`
     : `Etapa ${r.numeroEtapa} · Rodada ${r.numeroNaEtapa}`
   const antesDoJogo = r.situacao === 'Rascunho' || r.situacao === 'Sorteada'
@@ -256,6 +256,7 @@ function PassoSorteio({ rodada, aoEditarPresentes, aoMontarAMao }: { rodada: Rod
   const sortear = useSortearRodada()
   const iniciar = useIniciarRodada()
   const [minutos, definirMinutos] = useState(rodada.duracaoMinutos)
+  const mesaUnica = rodada.formatoFinalEtapa === 'MesaUnica'
   const decksNaoAprovados = rodada.participacoes.filter((p) => !p.bye && p.situacaoDeck !== 'Aprovado')
 
   async function sortearDeNovo() {
@@ -265,13 +266,17 @@ function PassoSorteio({ rodada, aoEditarPresentes, aoMontarAMao }: { rodada: Rod
   return (
     <section className="space-y-5">
       <div className="cartao flex flex-wrap items-end gap-3 p-4">
-        <label className="block">
-          <span className="rotulo">Duração (min)</span>
-          <input type="number" min={1} max={600} value={minutos} onChange={(e) => definirMinutos(Number(e.target.value))} className="w-28" />
-        </label>
+        {mesaUnica ? (
+          <span className="text-sm text-zinc-300">Mesa final sem limite de tempo. Cadeiras sorteadas: a 1 começa.</span>
+        ) : (
+          <label className="block">
+            <span className="rotulo">Duração (min)</span>
+            <input type="number" min={1} max={600} value={minutos} onChange={(e) => definirMinutos(Number(e.target.value))} className="w-28" />
+          </label>
+        )}
         <button className="botao-primario" disabled={iniciar.isPending || minutos < 1}
           onClick={() => iniciar.mutate({ idRodada: rodada.id, duracaoMinutos: minutos })}>
-          <Play className="size-4" aria-hidden /> Iniciar rodada
+          <Play className="size-4" aria-hidden /> {mesaUnica ? 'Iniciar mesa final' : 'Iniciar rodada'}
         </button>
         <div className="ml-auto flex flex-wrap gap-2">
           <button className="botao-secundario" onClick={sortearDeNovo} disabled={sortear.isPending}>
@@ -330,14 +335,18 @@ function PassoJogo({ rodada, aoEditarPresentes, aoMontarAMao }: {
   const encerrar = useEncerrarRodada()
   const pendentes = rodada.mesas.filter((m) => m.resultado === 'Pendente')
   const encerrada = rodada.situacao === 'Encerrada'
+  const mesaUnica = rodada.formatoFinalEtapa === 'MesaUnica'
 
   async function confirmarEncerramento() {
-    if (confirm(`Encerrar a rodada ${rodada.numeroNaEtapa} da etapa ${rodada.numeroEtapa}? Os pontos entram no ranking.`)) await encerrar.mutateAsync(rodada.id)
+    const pergunta = mesaUnica
+      ? 'Encerrar a mesa final? As colocações definem as primeiras posições do ranking da temporada.'
+      : `Encerrar a rodada ${rodada.numeroNaEtapa} da etapa ${rodada.numeroEtapa}? Os pontos entram no ranking.`
+    if (confirm(pergunta)) await encerrar.mutateAsync(rodada.id)
   }
 
   return (
     <section className="space-y-5">
-      {!encerrada && rodada.cronometro && (
+      {!encerrada && rodada.cronometro && !mesaUnica && (
         <Cronometro cronometro={rodada.cronometro} agoraServidor={rodada.agoraServidor} turnosExtras={rodada.turnosExtrasAposTempo} />
       )}
 
@@ -356,11 +365,17 @@ function PassoJogo({ rodada, aoEditarPresentes, aoMontarAMao }: {
           Rodada encerrada em {formatarDataHora(rodada.encerradaEm)}. Resultados ainda podem ser corrigidos — o ranking é recalculado.
         </p>
       ) : (
-        <p className="text-sm text-zinc-400">Toque no jogador vencedor de cada mesa e confirme, ou marque empate.</p>
+        <p className="text-sm text-zinc-400">
+          {mesaUnica
+            ? 'Toque nos jogadores na ordem em que saíram da mesa: o primeiro toque é o 1º, o segundo é o 2º… O último é preenchido sozinho.'
+            : 'Toque no jogador vencedor de cada mesa e confirme, ou marque empate.'}
+        </p>
       )}
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {rodada.mesas.map((mesa) => <CartaoResultadoMesa key={mesa.id} rodada={rodada} mesa={mesa} />)}
+      <div className={mesaUnica ? 'max-w-xl' : 'grid gap-4 md:grid-cols-2 xl:grid-cols-3'}>
+        {rodada.mesas.map((mesa) => mesaUnica
+          ? <CartaoOrdemSaida key={mesa.id} rodada={rodada} mesa={mesa} />
+          : <CartaoResultadoMesa key={mesa.id} rodada={rodada} mesa={mesa} />)}
       </div>
       <ListaByes rodada={rodada} />
 
@@ -469,6 +484,97 @@ function CartaoResultadoMesa({ rodada, mesa }: { rodada: Rodada; mesa: Mesa }) {
 }
 
 /**
+ * Mesa final única: o lojista toca nos jogadores na ordem em que saíram da mesa (1º, 2º, 3º…). Tocar de novo tira o
+ * jogador da ordem. Quando falta um só, ele fica com a última posição ao confirmar.
+ */
+function CartaoOrdemSaida({ rodada, mesa }: { rodada: Rodada; mesa: Mesa }) {
+  const registrar = useRegistrarColocacoesMesa()
+  const encerrada = rodada.situacao === 'Encerrada'
+  const [editando, definirEditando] = useState(mesa.resultado === 'Pendente' && !encerrada)
+  const [ordem, definirOrdem] = useState<number[]>([])
+  const total = mesa.cadeiras.length
+  const nomeDe = (id: number) => mesa.cadeiras.find((c) => c.participacao.id === id)?.participacao.nomeJogador ?? ''
+  const restantes = mesa.cadeiras.map((c) => c.participacao.id).filter((id) => !ordem.includes(id))
+  const completa = restantes.length <= 1 ? [...ordem, ...restantes] : null
+
+  function alternar(idParticipacao: number) {
+    definirOrdem(ordem.includes(idParticipacao) ? ordem.filter((id) => id !== idParticipacao) : [...ordem, idParticipacao])
+  }
+
+  async function enviar() {
+    if (!completa) return
+    if (encerrada && !confirm('Corrigir o resultado da mesa final? O ranking será recalculado.')) return
+    await registrar.mutateAsync({ idMesa: mesa.id, idsParticipacoes: completa })
+    definirOrdem([])
+    definirEditando(false)
+  }
+
+  const gravada = [...mesa.cadeiras].filter((c) => c.colocacao != null).sort((a, b) => a.colocacao! - b.colocacao!)
+
+  return (
+    <section className={`cartao p-3 ${editando ? 'ring-1 ring-amber-700/60' : ''}`} aria-label="Mesa final">
+      <DesenhoMesa
+        mesa={mesa}
+        aoClicarCadeira={editando ? (c) => alternar(c.participacao.id) : undefined}
+        colocacoes={editando ? new Map(ordem.map((id, indice) => [id, indice + 1])) : undefined}
+      />
+      {editando ? (
+        <div className="mt-3 space-y-2">
+          <ol className="space-y-1 text-sm">
+            {Array.from({ length: total }, (_, indice) => {
+              const id = ordem[indice] ?? (indice === total - 1 && restantes.length === 1 ? restantes[0] : undefined)
+              return (
+                <li key={indice} className="flex items-center gap-2">
+                  <span className="w-7 font-display font-bold text-amber-400">{indice + 1}º</span>
+                  <span className={id ? 'text-zinc-100' : 'text-zinc-500'}>
+                    {id ? nomeDe(id) : indice === ordem.length ? 'toque no próximo a sair…' : '—'}
+                    {id && indice >= ordem.length && <span className="ml-1 text-xs text-zinc-500">(último que sobrou)</span>}
+                  </span>
+                </li>
+              )
+            })}
+          </ol>
+          <div className="flex flex-wrap items-center gap-2">
+            <button className="botao-primario botao-pequeno flex-1" disabled={!completa || registrar.isPending} onClick={enviar}>
+              <Check className="size-4" aria-hidden /> {completa ? 'Confirmar colocações' : `Faltam ${restantes.length - 1}`}
+            </button>
+            {ordem.length > 0 && (
+              <button className="botao-discreto botao-pequeno" onClick={() => definirOrdem(ordem.slice(0, -1))}>
+                <Undo2 className="size-4" aria-hidden /> Desfazer
+              </button>
+            )}
+            {mesa.resultado !== 'Pendente' && (
+              <button className="botao-discreto botao-pequeno" onClick={() => { definirEditando(false); definirOrdem([]) }}>Cancelar</button>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="mt-3 flex flex-wrap items-start gap-2">
+          {gravada.length > 0 ? (
+            <ol className="mr-auto space-y-0.5 text-sm text-zinc-300">
+              {gravada.map((c) => (
+                <li key={c.participacao.id}><b className="text-amber-400">{c.colocacao}º</b> {c.participacao.nomeJogador}</li>
+              ))}
+            </ol>
+          ) : <span className="mr-auto text-sm text-zinc-300">Sem resultado</span>}
+          {(!encerrada || rodada.temporadaAtiva) && (
+            <button className="botao-discreto botao-pequeno" onClick={() => definirEditando(true)}>
+              <Pencil className="size-3.5" aria-hidden /> {encerrada ? 'Corrigir' : 'Alterar'}
+            </button>
+          )}
+        </div>
+      )}
+      {!encerrada && <SeletorQuemComeca mesa={mesa} />}
+      {rodada.temporadaAtiva && <CorrecaoDecks rodada={rodada} mesa={mesa} />}
+      {mesa.alteradaPor && !editando && (
+        <p className="mt-1 text-[0.7rem] text-zinc-500">Registrado por {mesa.alteradaPor} em {formatarDataHora(mesa.alteradaEm)}</p>
+      )}
+      <ErroEmLinha erro={registrar.error} />
+    </section>
+  )
+}
+
+/**
  * Depois de encerrar: sugere registrar a próxima rodada na mesma etapa (já com os mesmos presentes, que o lojista
  * ajusta). Na mesa final, para quando completa as rodadas previstas.
  */
@@ -487,7 +593,11 @@ function SugestaoNovaRodada({ rodada }: { rodada: Rodada }) {
     return (
       <div className="cartao flex flex-wrap items-center gap-3 border-amber-700 p-4">
         <Trophy className="size-6 text-amber-400" aria-hidden />
-        <span className="mr-auto text-sm text-zinc-200">Mesa final concluída! Os pontos da colocação já entraram no ranking.</span>
+        <span className="mr-auto text-sm text-zinc-200">
+          {rodada.formatoFinalEtapa === 'MesaUnica'
+            ? 'Mesa final concluída! As colocações já definem o topo do ranking da temporada.'
+            : 'Mesa final concluída! Os pontos da colocação já entraram no ranking.'}
+        </span>
         <Link className="botao-primario" to={`/temporadas/${rodada.idTemporada}`}>Ver ranking</Link>
       </div>
     )

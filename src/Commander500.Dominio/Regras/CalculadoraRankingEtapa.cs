@@ -20,7 +20,7 @@ public record LinhaRankingEtapa(
 /// 2. byes ↑ — entre pontos iguais, quem teve bye fica abaixo de quem venceu a mesa;
 /// 3. confronto direto ↓ — entre os que continuam empatados, vitórias em mesas em que se enfrentaram;
 /// 4. persistindo o empate → mesma posição (no modo por colocação, os empatados ganham os pontos da melhor posição).
-/// Só contam rodadas encerradas.
+/// Só contam rodadas encerradas. Na mesa final única a posição é a colocação gravada (ordem de saída da mesa).
 /// </summary>
 public static class CalculadoraRankingEtapa
 {
@@ -81,6 +81,21 @@ public static class CalculadoraRankingEtapa
         }
 
         var linhas = new List<LinhaRankingEtapa>();
+        var colocacoes = ColocacoesDaMesaUnica(encerradas);
+        if (colocacoes.Count > 0)
+        {
+            var ordem = acumulados.Values
+                .OrderBy(a => colocacoes.TryGetValue(a.IdJogador, out var c) ? c : int.MaxValue)
+                .ThenBy(a => a.Nome, ComparadorNome).ThenBy(a => a.IdJogador).ToList();
+            for (var i = 0; i < ordem.Count; i++)
+            {
+                var j = ordem[i];
+                linhas.Add(new LinhaRankingEtapa(i + 1, j.IdJogador, j.Nome, j.Pontos, j.Vitorias, j.VitoriasMesa, j.Byes, j.Empates,
+                    j.Derrotas, j.Partidas, 0, false));
+            }
+            return linhas;
+        }
+
         var grupos = acumulados.Values
             .GroupBy(a => (a.Pontos, a.Byes))
             .OrderByDescending(g => g.Key.Pontos).ThenBy(g => g.Key.Byes);
@@ -107,6 +122,25 @@ public static class CalculadoraRankingEtapa
             }
         }
         return linhas;
+    }
+
+    /// <summary>
+    /// Colocação de cada jogador (Id do jogador → 1, 2, 3…) na mesa final única, pelas cadeiras das rodadas encerradas.
+    /// Vazio quando não é mesa única ou o resultado ainda não foi lançado.
+    /// </summary>
+    public static Dictionary<int, int> ColocacoesDaMesaUnica(IEnumerable<Rodada> rodadas)
+    {
+        var colocacoes = new Dictionary<int, int>();
+        foreach (var rodada in rodadas.Where(r => r.Situacao == SituacaoRodada.Encerrada))
+        {
+            var participacoesPorId = rodada.Participacoes.ToDictionary(p => p.Id);
+            foreach (var cadeira in rodada.Mesas.SelectMany(m => m.Cadeiras).Where(c => c.Colocacao is not null))
+            {
+                var participacao = cadeira.Participacao ?? participacoesPorId[cadeira.IdParticipacao];
+                colocacoes[participacao.IdJogador] = cadeira.Colocacao!.Value;
+            }
+        }
+        return colocacoes;
     }
 
     private sealed class Acumulado(int idJogador, string nome)

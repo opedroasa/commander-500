@@ -11,8 +11,10 @@ import { Paginacao } from '../../componentes/Paginacao'
 import { usePaginacao } from '../../utilitarios/paginacao'
 import { formatarData } from '../../utilitarios/formatacao'
 
-/** Cor da medalha do pódio (1º laranja da logo, 2º prata, 3º bronze). */
-const corPodio: Record<number, string> = { 1: 'bg-brand-orange text-white', 2: 'bg-zinc-300 text-zinc-900', 3: 'bg-amber-800 text-amber-50' }
+/** Cor da medalha do pódio (1º laranja da logo, 2º prata, 3º bronze, 4º azul): o pódio é o top 4 da mesa final. */
+const corPodio: Record<number, string> = {
+  1: 'bg-brand-orange text-white', 2: 'bg-zinc-300 text-zinc-900', 3: 'bg-amber-800 text-amber-50', 4: 'bg-zinc-600 text-zinc-50',
+}
 
 /**
  * Hall da Fama: o pódio de cada temporada encerrada (galeria) e, ao escolher uma, o ranking final completo com o deck
@@ -63,9 +65,9 @@ export function PaginaHallDaFama() {
   )
 }
 
-/** Cartão da galeria: foto (ou arte do comandante do campeão), nome, datas e o pódio. */
+/** Cartão da galeria: foto (ou arte do comandante do campeão), nome, datas e o pódio (top 4, os finalistas). */
 function CartaoTemporada({ temporada, selecionada, aoEscolher }: { temporada: TemporadaHallDaFama; selecionada: boolean; aoEscolher: () => void }) {
-  const podio = temporada.ranking.filter((l) => l.posicao <= 3)
+  const podio = temporada.ranking.filter((l) => l.posicao <= 4)
   const campeao = temporada.ranking[0]
   return (
     <button type="button" onClick={aoEscolher} aria-pressed={selecionada}

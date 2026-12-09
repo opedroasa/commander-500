@@ -6,6 +6,8 @@ export type ResultadoMesa = 'Pendente' | 'Vitoria' | 'Empate'
 export type CriterioDesempate = 'Vitorias' | 'MenosPartidas' | 'MaisPartidas' | 'Empates' | 'PercentualVitoria'
 /** ColocacaoNaEtapa (padrão, tratado): a colocação em cada etapa vale pontos. SomaDasRodadas: os pontos das rodadas somam direto. */
 export type ModoPontuacao = 'ColocacaoNaEtapa' | 'SomaDasRodadas'
+/** Mesa final: MesaUnica = uma partida, a ordem de saída define do 1º ao 4º; PorRodadas = colocação soma pontos */
+export type FormatoFinal = 'MesaUnica' | 'PorRodadas'
 
 // ---------- Temporadas
 export interface ConfiguracaoTemporada {
@@ -79,6 +81,8 @@ export interface LinhaRanking {
   pontosFinal: number | null
   /** modo por colocação: mesma posição de outro jogador */
   empatado: boolean
+  /** mesa final única: colocação na final (null = não jogou ou a final não terminou) */
+  colocacaoFinal: number | null
 }
 
 export interface FinalistaSugerido {
@@ -188,6 +192,8 @@ export interface Cadeira {
   participacao: Participacao
   /** ficou no empate da mesa (todos, num empate geral; só os marcados, num empate parcial) */
   empatou: boolean
+  /** só na mesa final única: posição pela ordem de saída (1 = primeiro) */
+  colocacao: number | null
 }
 
 export interface Mesa {
@@ -238,6 +244,8 @@ export interface Rodada {
   retroativa: boolean
   /** temporada aberta: rodada encerrada ainda aceita correção (resultado e deck) */
   temporadaAtiva: boolean
+  /** só na final: mesa única (sem tempo, resultado pela ordem de saída) ou por rodadas */
+  formatoFinalEtapa: FormatoFinal | null
 }
 
 export interface LoginResposta {
@@ -267,6 +275,8 @@ export interface Etapa {
   /** mesa final do top 4 */
   final: boolean
   rodadasPrevistas: number | null
+  /** só na final: mesa única ou por rodadas */
+  formatoFinal: FormatoFinal | null
   /** foto do top da etapa */
   urlFoto: string | null
   legendaFoto: string | null

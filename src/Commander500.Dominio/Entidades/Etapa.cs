@@ -15,8 +15,13 @@ public class Etapa
     /// <summary>Mesa final do top 4 (modo <see cref="Enumeradores.ModoPontuacao.ColocacaoNaEtapa"/>). Fica fora da numeração por data
     /// e pode ter a mesma data de uma etapa normal.</summary>
     public bool Final { get; set; }
-    /// <summary>Quantas rodadas os finalistas vão jogar (só na final; informativo para a tela).</summary>
+    /// <summary>Quantas rodadas os finalistas vão jogar (só na final; informativo para a tela). Na mesa única é sempre 1.</summary>
     public int? RodadasPrevistas { get; set; }
+    /// <summary>Só na final: mesa única (ordem de saída define do 1º ao 4º) ou por rodadas (colocação soma pontos).</summary>
+    public Enumeradores.FormatoFinal? FormatoFinal { get; set; }
+
+    /// <summary>Final em mesa única: uma partida, a ordem de saída da mesa vira a colocação final da temporada.</summary>
+    public bool EhMesaUnica => Final && FormatoFinal == Enumeradores.FormatoFinal.MesaUnica;
     /// <summary>Foto do top da etapa (caminho no armazenamento de fotos; a Api monta o endereço público).</summary>
     public string? CaminhoFoto { get; set; }
     public string? LegendaFoto { get; set; }

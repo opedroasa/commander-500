@@ -24,16 +24,22 @@ interface Propriedades {
    * Indefinido = mostra o resultado gravado.
    */
   idsEscolhidos?: number[]
+  /**
+   * Mesa final única no admin, antes de salvar: participação → colocação (ordem de saída).
+   * Indefinido = mostra a colocação gravada nas cadeiras (se houver).
+   */
+  colocacoes?: Map<number, number>
   mostrarAvisoDeck?: boolean
 }
 
 /** Desenho da mesa (pod) com as cadeiras (normalmente 4), jogador e comandante em cada uma (spec 4.3). */
-export function DesenhoMesa({ mesa, idsJogadoresDestacados, aoClicarCadeira, idsEscolhidos, mostrarAvisoDeck = true }: Propriedades) {
-  const editando = idsEscolhidos !== undefined
+export function DesenhoMesa({ mesa, idsJogadoresDestacados, aoClicarCadeira, idsEscolhidos, colocacoes, mostrarAvisoDeck = true }: Propriedades) {
+  const editando = idsEscolhidos !== undefined || colocacoes !== undefined
+  const escolhidos = idsEscolhidos ?? []
   // Quem aparece como vencedor, quem aparece no empate e quem fica apagado (perdeu).
-  const idVencedor = editando ? (idsEscolhidos.length === 1 ? idsEscolhidos[0] : null)
+  const idVencedor = editando ? (escolhidos.length === 1 ? escolhidos[0] : null)
     : mesa.resultado === 'Vitoria' ? mesa.idParticipacaoVencedora : null
-  const empatados = new Set(editando ? (idsEscolhidos.length >= 2 ? idsEscolhidos : [])
+  const empatados = new Set(editando ? (escolhidos.length >= 2 ? escolhidos : [])
     : mesa.cadeiras.filter((c) => c.empatou).map((c) => c.participacao.id))
   const decidida = idVencedor != null || empatados.size > 0
   const empateGravado = !editando && mesa.resultado === 'Empate'
@@ -60,7 +66,8 @@ export function DesenhoMesa({ mesa, idsJogadoresDestacados, aoClicarCadeira, ids
           posicao={posicaoDaCadeira(cadeira.numero, colunas)}
           vencedor={idVencedor === cadeira.participacao.id}
           empatou={empatados.has(cadeira.participacao.id)}
-          apagada={decidida && idVencedor !== cadeira.participacao.id && !empatados.has(cadeira.participacao.id)}
+          colocacao={colocacoes ? colocacoes.get(cadeira.participacao.id) ?? null : cadeira.colocacao}
+          apagada={decidida && idVencedor !== cadeira.participacao.id && !empatados.has(cadeira.participacao.id) && cadeira.colocacao == null}
           destacada={idsJogadoresDestacados?.has(cadeira.participacao.idJogador) ?? false}
           aoClicar={aoClicarCadeira ? () => aoClicarCadeira(cadeira) : undefined}
           mostrarAvisoDeck={mostrarAvisoDeck}
@@ -70,10 +77,12 @@ export function DesenhoMesa({ mesa, idsJogadoresDestacados, aoClicarCadeira, ids
   )
 }
 
-function CartaoCadeira({ cadeira, posicao, vencedor, empatou, apagada, destacada, aoClicar, mostrarAvisoDeck }: {
+function CartaoCadeira({ cadeira, posicao, vencedor, empatou, colocacao, apagada, destacada, aoClicar, mostrarAvisoDeck }: {
   cadeira: Cadeira
   posicao: { gridRowStart: number; gridColumnStart: number }
   vencedor: boolean
+  /** mesa final única: 1º, 2º… pela ordem de saída */
+  colocacao: number | null
   /** ficou no empate (num empate parcial só alguns da mesa) */
   empatou: boolean
   apagada: boolean
@@ -89,11 +98,11 @@ function CartaoCadeira({ cadeira, posicao, vencedor, empatou, apagada, destacada
     <Elemento
       type={aoClicar ? 'button' : undefined}
       onClick={aoClicar}
-      aria-pressed={aoClicar ? vencedor || empatou : undefined}
+      aria-pressed={aoClicar ? vencedor || empatou || colocacao != null : undefined}
       aria-label={aoClicar ? `Marcar ${participacao.nomeJogador}` : undefined}
       style={posicao}
       className={`relative isolate flex min-h-[5.5rem] min-w-0 flex-col justify-end overflow-hidden rounded-xl border p-2 text-left transition ${
-        vencedor
+        vencedor || colocacao === 1
           ? 'border-amber-400 shadow-[0_0_0_1px_rgba(242,101,34,.6),0_0_18px_rgba(242,101,34,.3)]'
           : empatou
             ? 'border-sky-400/80 shadow-[0_0_0_1px_rgba(74,137,220,.5)]'
@@ -121,6 +130,12 @@ function CartaoCadeira({ cadeira, posicao, vencedor, empatou, apagada, destacada
         {cadeira.numero === 1 && <span className="text-[0.6rem] font-semibold uppercase tracking-wide text-amber-400">começa</span>}
         {vencedor && <Crown className="ml-auto size-4 shrink-0 text-amber-400" aria-label="Vencedor" />}
         {empatou && <Handshake className="ml-auto size-4 shrink-0 text-sky-300" aria-label="Empatou" />}
+        {colocacao != null && (
+          <span className={`${vencedor ? '' : 'ml-auto'} rounded-full px-1.5 py-0.5 text-[0.7rem] font-bold leading-none ${
+            colocacao === 1 ? 'bg-amber-400 text-zinc-950' : 'bg-zinc-700 text-zinc-100'}`}>
+            {colocacao}º
+          </span>
+        )}
       </div>
       <div className="line-clamp-2 text-sm font-semibold leading-tight text-zinc-50 break-words">{participacao.nomeJogador}</div>
       <div className="mt-0.5 line-clamp-2 text-[0.7rem] leading-tight text-zinc-300 break-words">{participacao.comandantes || participacao.nomeDeck}</div>
