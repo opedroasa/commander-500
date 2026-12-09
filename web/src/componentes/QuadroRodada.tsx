@@ -5,14 +5,22 @@ import { DesenhoMesa } from './DesenhoMesa'
 
 /** Rodada só para ver: timer, mesas desenhadas e byes. Usado na página pública "Ao vivo". */
 export function QuadroRodada({ rodada, idsJogadoresDestacados }: { rodada: Rodada; idsJogadoresDestacados?: Set<number> }) {
+  const mesaUnica = rodada.formatoFinalEtapa === 'MesaUnica'
   return (
     <div className="space-y-5">
-      {rodada.situacao === 'EmAndamento' && rodada.cronometro && (
+      {rodada.situacao === 'EmAndamento' && rodada.cronometro && !mesaUnica && (
         <Cronometro cronometro={rodada.cronometro} agoraServidor={rodada.agoraServidor} turnosExtras={rodada.turnosExtrasAposTempo} />
+      )}
+      {rodada.situacao === 'EmAndamento' && mesaUnica && (
+        <p className="rounded-xl border border-amber-800 bg-amber-950/30 p-3 text-center text-sm text-amber-200">
+          Mesa final em jogo, sem limite de tempo. Quem sair primeiro da mesa fica com a melhor posição livre.
+        </p>
       )}
       {rodada.situacao === 'Sorteada' && (
         <p className="rounded-xl border border-sky-900 bg-sky-950/40 p-3 text-center text-sm text-sky-200">
-          Mesas sorteadas — procurem seus lugares. O timer começa quando o lojista iniciar a rodada.
+          {mesaUnica
+            ? 'Cadeiras da mesa final sorteadas. A partida começa quando o lojista iniciar.'
+            : 'Mesas sorteadas — procurem seus lugares. O timer começa quando o lojista iniciar a rodada.'}
         </p>
       )}
 

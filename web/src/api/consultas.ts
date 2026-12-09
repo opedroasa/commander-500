@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { requisitar } from './cliente'
 import type {
-  Administrador, CartaScryfall, ConfiguracaoLoja, ConfiguracaoTemporada, Deck, DeckEnvio, DetalheEtapa, EstatisticaComandante, Etapa, FinalistaSugerido, Foto, Jogador,
+  Administrador, CartaScryfall, ConfiguracaoLoja, ConfiguracaoTemporada, Deck, DeckEnvio, DetalheEtapa, EstatisticaComandante, Etapa, FinalistaSugerido, FormatoFinal, Foto, Jogador,
   JogadorEnvio, JogadorLista, LinhaRanking, PaginaComandante, PaginaJogador, PerfilJogador, Regulamento, ResultadoMesa, Rodada, SituacaoDeck, Temporada, TemporadaEnvio, TemporadaHallDaFama,
 } from './tipos'
 
@@ -208,7 +208,9 @@ export const useCriarRodada = () =>
   useAlteracao(({ idTemporada, data, duracaoMinutos, idEtapa }: { idTemporada: number; data: string | null; duracaoMinutos: number | null; idEtapa?: number | null }) =>
     requisitar<Rodada>(`/api/temporadas/${idTemporada}/rodadas`, { metodo: 'POST', corpo: { data, duracaoMinutos, idEtapa: idEtapa ?? null } }), chavesRodada)
 export const useCriarMesaFinal = () =>
-  useAlteracao(({ idTemporada, ...corpo }: { idTemporada: number; data: string; quantidadeRodadas: number; finalistas: { idJogador: number; idDeck: number }[] }) =>
+  useAlteracao(({ idTemporada, ...corpo }: {
+    idTemporada: number; data: string; formato: FormatoFinal; quantidadeRodadas: number; finalistas: { idJogador: number; idDeck: number }[]
+  }) =>
     requisitar<Rodada>(`/api/temporadas/${idTemporada}/mesa-final`, { metodo: 'POST', corpo }), chavesRodada)
 /** Mesas montadas à mão: cada mesa = ids de participação na ordem das cadeiras. Quem ficar de fora é bye. */
 export const useMontarMesas = () =>
@@ -235,6 +237,10 @@ export const useRegistrarResultadoMesa = () =>
     idMesa: number; resultado: ResultadoMesa; idParticipacaoVencedora: number | null; idsParticipacoesEmpatadas?: number[]
   }) =>
     requisitar<Rodada>(`/api/mesas/${idMesa}/resultado`, { metodo: 'PUT', corpo: { resultado, idParticipacaoVencedora, idsParticipacoesEmpatadas: idsParticipacoesEmpatadas ?? null } }), chavesRodada)
+/** Mesa final única: participações na ordem de saída (1º, 2º, 3º…). */
+export const useRegistrarColocacoesMesa = () =>
+  useAlteracao(({ idMesa, idsParticipacoes }: { idMesa: number; idsParticipacoes: number[] }) =>
+    requisitar<Rodada>(`/api/mesas/${idMesa}/colocacoes`, { metodo: 'PUT', corpo: { idsParticipacoes } }), chavesRodada)
 export const useEncerrarRodada = () =>
   useAlteracao((idRodada: number) => requisitar<Rodada>(`/api/rodadas/${idRodada}/encerrar`, { metodo: 'POST' }), chavesRodada)
 export const useExcluirRodada = () =>

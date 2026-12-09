@@ -44,7 +44,7 @@ public static class Mapeamento
         var mesas = r.Mesas.OrderBy(m => m.Numero).Select(m => new MesaResposta(
             m.Id, m.Numero, m.Resultado, m.IdParticipacaoVencedora, m.AlteradaEm, m.AlteradaPor,
             m.Cadeiras.OrderBy(c => c.Numero)
-                .Select(c => new CadeiraResposta(c.Numero, (c.Participacao ?? participacoesPorId[c.IdParticipacao]).ParaResposta(), m.Empatou(c.IdParticipacao)))
+                .Select(c => new CadeiraResposta(c.Numero, (c.Participacao ?? participacoesPorId[c.IdParticipacao]).ParaResposta(), m.Empatou(c.IdParticipacao), c.Colocacao))
                 .ToList())).ToList();
 
         // Posição dentro da etapa: 1 + rodadas da mesma etapa com número menor na temporada.
@@ -61,7 +61,7 @@ public static class Mapeamento
             participacoes.Where(p => p.Bye).Select(p => p.ParaResposta()).ToList(),
             mesas,
             r.Etapa?.Final ?? false, r.Etapa?.RodadasPrevistas, FluxoRodada.EhRetroativa(r, FusoLoja.Hoje(agoraUtc)),
-            r.Temporada?.Ativa ?? true);
+            r.Temporada?.Ativa ?? true, r.Etapa?.FormatoFinal);
     }
 
     public static EstatisticaComandanteResposta ParaResposta(this LinhaEstatisticaComandante linha, IReadOnlyDictionary<int, Comandante> comandantes) => new(

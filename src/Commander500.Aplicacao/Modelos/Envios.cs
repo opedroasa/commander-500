@@ -41,8 +41,10 @@ public record QuemComecaEnvio(int IdParticipacao);
 public record ProximaEtapaEnvio(DateTimeOffset? ProximaEtapaEm, DateOnly? PrazoListas);
 
 /// <param name="Finalistas">Jogadores (normalmente o top 4) e o deck de cada um.</param>
-/// <param name="QuantidadeRodadas">Quantas rodadas os finalistas vão jogar.</param>
-public record MesaFinalEnvio(DateOnly Data, int QuantidadeRodadas, IReadOnlyList<ParticipanteInformado> Finalistas, int? DuracaoMinutos = null);
+/// <param name="QuantidadeRodadas">Quantas rodadas os finalistas vão jogar (ignorado na mesa única, que tem 1).</param>
+/// <param name="Formato">Mesa única (padrão: a ordem de saída define do 1º ao 4º) ou por rodadas (colocação soma pontos).</param>
+public record MesaFinalEnvio(DateOnly Data, int QuantidadeRodadas, IReadOnlyList<ParticipanteInformado> Finalistas, int? DuracaoMinutos = null,
+    FormatoFinal Formato = FormatoFinal.MesaUnica);
 
 /// <param name="Conteudo">HTML gerado pelo editor visual.</param>
 public record RegulamentoEnvio(string Conteudo);
@@ -54,6 +56,9 @@ public record TrocaDeckEnvio(int IdDeck);
 
 /// <param name="LinkGrupoWhatsapp">Convite do grupo; vazio esconde o botão do site.</param>
 public record ConfiguracaoLojaEnvio(string? LinkGrupoWhatsapp);
+
+/// <summary>Mesa final única: participações na ordem de saída da mesa (1º, 2º, 3º…). Todos os sentados.</summary>
+public record ColocacoesMesaEnvio(IReadOnlyList<int> IdsParticipacoes);
 
 /// <param name="IdsParticipacoesEmpatadas">Empate parcial: quem ficou no empate (2 ou mais). Vazio = empate entre todos da mesa.</param>
 public record ResultadoMesaEnvio(ResultadoMesa Resultado, int? IdParticipacaoVencedora, IReadOnlyList<int>? IdsParticipacoesEmpatadas = null);

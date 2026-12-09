@@ -19,7 +19,7 @@ e o JSON que vem do Scryfall. Estilo igual ao da Gestão Rastreio Wiki (sem o pr
 | Usuário do lojista | `Administrador` | `Administradores` |
 | Regulamento (o "tratado") | `Regulamento` (HTML do editor visual) | `Regulamentos` |
 | Configurações da loja | `ConfiguracaoLoja` (link do grupo de WhatsApp) | `ConfiguracoesLoja` |
-| Situações | `SituacaoRodada` (Rascunho, Sorteada, EmAndamento, Encerrada), `SituacaoDeck` (Pendente, Aprovado, Reprovado), `ResultadoMesa` (Pendente, Vitoria, Empate), `CriterioDesempate`, `ModoPontuacao` (ColocacaoNaEtapa, SomaDasRodadas) | gravadas como texto |
+| Situações | `SituacaoRodada` (Rascunho, Sorteada, EmAndamento, Encerrada), `SituacaoDeck` (Pendente, Aprovado, Reprovado), `ResultadoMesa` (Pendente, Vitoria, Empate), `CriterioDesempate`, `ModoPontuacao` (ColocacaoNaEtapa, SomaDasRodadas), `FormatoFinal` (MesaUnica, PorRodadas) | gravadas como texto |
 
 ## Estrutura (arquitetura limpa)
 
@@ -182,9 +182,18 @@ A porta 5080 também é usada pela Gestão Rastreio Wiki (outro projeto do Pedro
     mais etapas disputadas → melhor colocação na última etapa que os empatados disputaram juntos → persistindo, mesma posição.
   - `SomaDasRodadas`: os pontos das rodadas somam direto (desempate pelos `CriteriosDesempate`).
   - `PontosDerrota` = presença de quem jogou e perdeu (vale nos dois modos); quem faltou fica com 0.
-- **Mesa final** (só no modo por colocação): `Etapa.Final = true` + `RodadasPrevistas`. O lojista escolhe os finalistas (sugestão =
-  top 4), a data e quantas rodadas; a colocação na final soma pela mesma tabela. **Campeão = 1º no total depois da final**
-  (não o vencedor da mesa final). A final pode cair no mesmo dia de uma etapa (índice único é `IdTemporada, Data, Final`).
+- **Mesa final** (só no modo por colocação): `Etapa.Final = true` + `Etapa.FormatoFinal`, escolhido ao criar a final (não é
+  configuração da temporada, para não esbarrar na trava). O lojista escolhe os finalistas (sugestão = top 4) e a data.
+  A final pode cair no mesmo dia de uma etapa (índice único é `IdTemporada, Data, Final`).
+  - `MesaUnica` (**padrão**, decisão de 09/12/2026): uma rodada, uma mesa com todos os finalistas (2 a 6), cadeiras sorteadas,
+    sem tempo (duração máxima e o site esconde o timer). O admin lança a **ordem de saída** tocando nos jogadores
+    (`FluxoRodada.RegistrarColocacoes` grava `Cadeira.Colocacao`; vitória/empate é recusado). Não soma pontos: concluída, os
+    finalistas ocupam as primeiras posições do ranking na ordem da final e do 5º para baixo segue a fase de liga
+    (`LinhaRanking.ColocacaoFinal`). **Campeão = 1º da final.** Nas estatísticas o 1º conta vitória e os outros, derrota.
+    A regra da mesa (combo = melhor posição livre sem matar ninguém; eliminação = quem eliminou fica com a melhor e o
+    eliminado com a pior) é aplicada na loja; o site só grava a ordem.
+  - `PorRodadas` (finais criadas antes de 09/12/2026): `RodadasPrevistas` rodadas; a colocação na final soma pela mesma tabela.
+    Campeão = 1º no total depois da final (não o vencedor da mesa final).
 - **Rodada retroativa** = data anterior a hoje no fuso da loja (`FusoLoja`, Brasília). Aceita resultado e encerramento direto
   de `Sorteada`, sem timer. Mesas podem ser montadas à mão (2 a 6 cadeiras; quem fica de fora é bye) em qualquer rodada.
 - **Quem começa**: trocar o jogador que começa gira as cadeiras mantendo a ordem de jogo (o escolhido vira a cadeira 1).
@@ -213,7 +222,7 @@ A porta 5080 também é usada pela Gestão Rastreio Wiki (outro projeto do Pedro
 - **Fotos do top** (21/11/2026): etapa e temporada têm `CaminhoFoto` + `LegendaFoto`. O site reduz a foto para 1600 px
   em JPEG antes de enviar; a Api valida (JPG/PNG/WEBP, até 5 MB) e grava pelo `IArmazenamentoFotos`. O nome do arquivo
   leva a data (`etapas/12-20261121143005.jpg`) para nunca vir do cache; trocar a foto apaga a antiga.
-- **Hall da Fama** (`/hall-da-fama`): só temporadas encerradas; galeria com o pódio + ranking final completo da escolhida.
+- **Hall da Fama** (`/hall-da-fama`): só temporadas encerradas; galeria com o pódio (top 4, os finalistas da mesa final; 09/12/2026) + ranking final completo da escolhida.
   O deck de cada jogador é o que ele mais usou na temporada (empate: o mais recente).
 - **Grupo de WhatsApp**: link em Admin → Configurações (só aceita https de chat.whatsapp.com / wa.me); aparece no menu e no rodapé.
 - **Correções em rodada encerrada** (resultado e deck do jogador) só enquanto a temporada estiver aberta.

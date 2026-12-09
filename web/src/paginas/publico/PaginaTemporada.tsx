@@ -75,6 +75,7 @@ function AbaRanking({ temporada, aoAbrirJogador }: { temporada: Temporada; aoAbr
   const c = temporada.configuracao
   const porColocacao = c.modoPontuacao === 'ColocacaoNaEtapa'
   const temFinal = ranking.data.some((l) => l.pontosFinal != null)
+  const temFinalUnica = ranking.data.some((l) => l.colocacaoFinal != null)
 
   return (
     <>
@@ -91,6 +92,7 @@ function AbaRanking({ temporada, aoAbrirJogador }: { temporada: Temporada; aoAbr
                 {porColocacao && <th className="px-1.5 py-2.5 text-right" title="Etapas terminadas em 1º lugar">1º</th>}
                 {porColocacao && <th className="px-1.5 py-2.5 text-right" title="Etapas disputadas">Et</th>}
                 {temFinal && <th className="px-1.5 py-2.5 text-right" title="Pontos da mesa final (já somados)">Final</th>}
+                {temFinalUnica && <th className="px-1.5 py-2.5 text-right" title="Colocação na mesa final">Final</th>}
                 <th className="px-1.5 py-2.5 text-right" title="Vitórias">V</th>
                 <th className="px-1.5 py-2.5 text-right" title="Empates">E</th>
                 <th className="px-1.5 py-2.5 text-right" title="Byes">B</th>
@@ -109,6 +111,13 @@ function AbaRanking({ temporada, aoAbrirJogador }: { temporada: Temporada; aoAbr
                   {porColocacao && <td className="px-1.5 py-2.5 text-right">{l.primeirosLugares}</td>}
                   {porColocacao && <td className="px-1.5 py-2.5 text-right">{l.etapas}</td>}
                   {temFinal && <td className="px-1.5 py-2.5 text-right text-amber-200">{l.pontosFinal != null ? `+${l.pontosFinal}` : '–'}</td>}
+                  {temFinalUnica && (
+                    <td className="px-1.5 py-2.5 text-right">
+                      {l.colocacaoFinal != null
+                        ? <span className={`rounded-full px-1.5 py-0.5 text-xs font-bold ${l.colocacaoFinal === 1 ? 'bg-amber-400 text-zinc-950' : 'bg-zinc-800 text-amber-200'}`}>{l.colocacaoFinal}º</span>
+                        : '–'}
+                    </td>
+                  )}
                   <td className="px-1.5 py-2.5 text-right">{l.vitorias}</td>
                   <td className="px-1.5 py-2.5 text-right">{l.empates}</td>
                   <td className="px-1.5 py-2.5 text-right">{l.byes}</td>
@@ -127,6 +136,7 @@ function AbaRanking({ temporada, aoAbrirJogador }: { temporada: Temporada; aoAbr
           ['Pts', 'pontos na temporada'],
           ...(porColocacao ? [['1º', 'etapas terminadas em 1º lugar'], ['Et', 'etapas disputadas (sem a final)']] as [string, string][] : []),
           ...(temFinal ? [['Final', 'pontos da mesa final (já somados em Pts)']] as [string, string][] : []),
+          ...(temFinalUnica ? [['Final', 'colocação na mesa final: define as primeiras posições (Pts é só da fase de liga)']] as [string, string][] : []),
           ['V', 'vitórias'], ['E', 'empates'], ['B', 'byes'], ['P', 'partidas jogadas (bye não conta)'], ['%V', 'vitórias ÷ partidas'],
         ]} />
       )}
@@ -141,7 +151,11 @@ function AbaRanking({ temporada, aoAbrirJogador }: { temporada: Temporada; aoAbr
                 {' '}{c.pontosDemaisColocados} para os demais. Empatados ganham os pontos da melhor posição.
               </li>
               <li>A colocação na etapa sai dos pontos das rodadas (abaixo), com quem teve bye abaixo de quem venceu a mesa e confronto direto entre empatados.</li>
-              <li>A mesa final do top 4 soma pontos da mesma forma. Campeão = 1º no total.</li>
+              <li>
+                Mesa final do top 4: na <b>mesa única</b>, os finalistas jogam uma partida e a ordem de saída da mesa define do 1º ao 4º
+                lugar (os pontos da fase de liga não mudam); no formato <b>por rodadas</b>, a colocação na final soma pontos.
+                Campeão = 1º do ranking.
+              </li>
               <li>Desempate: mais 1º lugares → mais etapas disputadas → melhor colocação na última etapa em que os empatados jogaram juntos.</li>
             </>
           ) : (
@@ -221,7 +235,9 @@ function CartaoEtapa({ etapa, modo, abertaInicialmente, aoAbrirJogador }: {
           <span className="flex items-start gap-1.5 text-sm text-amber-300">
             <Medal className="mt-0.5 size-4 shrink-0" aria-hidden />
             <span className="min-w-0">
-              {etapa.concluida ? (etapa.lideres.length > 1 ? 'Empatados em 1º: ' : '') : 'Líder: '}
+              {etapa.formatoFinal === 'MesaUnica'
+                ? (etapa.concluida ? 'Campeão: ' : 'Líder: ')
+                : etapa.concluida ? (etapa.lideres.length > 1 ? 'Empatados em 1º: ' : '') : 'Líder: '}
               {etapa.lideres.slice(0, 3).map((l) => l.nome).join(', ')}
               {etapa.lideres.length > 3 && <span className="text-zinc-400"> e mais {etapa.lideres.length - 3}</span>}
             </span>
@@ -237,6 +253,16 @@ function CartaoEtapa({ etapa, modo, abertaInicialmente, aoAbrirJogador }: {
             <>
               {detalhe.data.ranking.length === 0 ? (
                 <p className="text-sm text-zinc-400">Nenhuma rodada encerrada nesta etapa ainda.</p>
+              ) : etapa.formatoFinal === 'MesaUnica' ? (
+                <ol className="space-y-1.5">
+                  {detalhe.data.ranking.map(({ linha: l }) => (
+                    <li key={l.idJogador} className={`flex items-center gap-3 rounded-lg px-3 py-2 ${l.posicao === 1 ? 'bg-amber-500/15' : 'bg-zinc-900'}`}>
+                      <span className="w-8 font-display text-lg font-bold text-amber-400">{l.posicao}º</span>
+                      <BotaoJogador id={l.idJogador} nome={l.nomeJogador} aoAbrir={aoAbrirJogador} />
+                      {l.posicao === 1 && <Crown className="ml-auto size-4 text-amber-400" aria-label="Campeão" />}
+                    </li>
+                  ))}
+                </ol>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-[13px] tabular-nums sm:text-sm">
@@ -327,6 +353,7 @@ function ResumoRodada({ rodada, aoAbrirJogador }: { rodada: Rodada; aoAbrirJogad
                         </button>
                         <span className="block text-xs leading-snug text-zinc-500 break-words">{cadeira.participacao.comandantes}</span>
                       </span>
+                      {cadeira.colocacao != null && !venceu && <span className="shrink-0 text-xs font-bold text-zinc-400">{cadeira.colocacao}º</span>}
                       {venceu && <Crown className="size-4 shrink-0 text-amber-400" aria-label="Vencedor" />}
                       {empatouParcial && <Handshake className="size-4 shrink-0 text-sky-300" aria-label="Empatou" />}
                     </li>

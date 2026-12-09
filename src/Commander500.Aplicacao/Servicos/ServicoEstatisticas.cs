@@ -173,6 +173,6 @@ public class ServicoEstatisticas(IContextoBanco banco, TimeProvider relogio, IAr
             .ToList();
         return new EtapaResposta(etapa.Id, etapa.IdTemporada, temporada.Nome, etapa.Numero, etapa.Data, etapa.Rodadas.Count,
             etapa.Rodadas.Count(r => r.Situacao == SituacaoRodada.Encerrada), EstaConcluida(etapa), lideres,
-            etapa.Final, etapa.RodadasPrevistas, fotos.Url(etapa.CaminhoFoto), etapa.LegendaFoto);
+            etapa.Final, etapa.RodadasPrevistas, fotos.Url(etapa.CaminhoFoto), etapa.LegendaFoto, etapa.FormatoFinal);
     }
 }

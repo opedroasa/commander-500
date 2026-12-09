@@ -82,6 +82,10 @@ public static class EndpointsAdmin
         api.MapPut("/mesas/{id:int}/resultado", (int id, ResultadoMesaEnvio envio, ServicoRodada s, ClaimsPrincipal usuario) =>
                 s.RegistrarResultadoMesa(id, envio, usuario.FindFirstValue(JwtRegisteredClaimNames.Email) ?? usuario.FindFirstValue(ClaimTypes.Email)))
             .WithTags("Admin · Rodadas");
+        api.MapPut("/mesas/{id:int}/colocacoes", (int id, ColocacoesMesaEnvio envio, ServicoRodada s, ClaimsPrincipal usuario) =>
+                s.RegistrarColocacoesMesa(id, envio, usuario.FindFirstValue(JwtRegisteredClaimNames.Email) ?? usuario.FindFirstValue(ClaimTypes.Email)))
+            .WithTags("Admin · Rodadas")
+            .WithSummary("Mesa final única: ordem de saída da mesa (1º, 2º, 3º…).");
         api.MapPut("/mesas/{id:int}/quem-comeca", (int id, QuemComecaEnvio envio, ServicoRodada s) => s.DefinirQuemComeca(id, envio))
             .WithTags("Admin · Rodadas")
             .WithSummary("Troca quem começa jogando (vai para a cadeira 1; os outros giram junto).");

@@ -10,11 +10,12 @@ namespace Commander500.Dominio.Regras;
 /// <param name="PrimeirosLugares">Modo por colocação: etapas em que terminou em 1º (empatados contam).</param>
 /// <param name="PontosFinal">Modo por colocação: pontos ganhos na mesa final (nulo = não jogou a final).</param>
 /// <param name="Empatado">Modo por colocação: outro jogador tem a mesma posição (o tratado manda a loja desempatar).</param>
+/// <param name="ColocacaoFinal">Mesa final única: colocação na final (nula = não jogou ou a final não terminou).</param>
 public record LinhaRanking(
     int Posicao, int IdJogador, string NomeJogador,
     int Pontos, int Vitorias, int Empates, int Derrotas, int Byes,
     int Partidas, double? PercentualVitoria,
-    int Etapas = 0, int PrimeirosLugares = 0, int? PontosFinal = null, bool Empatado = false);
+    int Etapas = 0, int PrimeirosLugares = 0, int? PontosFinal = null, bool Empatado = false, int? ColocacaoFinal = null);
 
 /// <summary>
 /// Ranking da temporada no modo <see cref="ModoPontuacao.SomaDasRodadas"/> (spec 4.1) e contadores de partidas
