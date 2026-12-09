@@ -5,7 +5,7 @@ import {
   useCriarMesaFinal, useDecks, useDefinirProximaEtapa, useEncerrarTemporada, useExcluirTemporada, useFinalistasSugeridos, useJogadores,
   useSalvarConfiguracaoTemporada, useSalvarTemporada, useTemporadas,
 } from '../../api/consultas'
-import type { ConfiguracaoTemporada, CriterioDesempate, FinalistaSugerido, ModoPontuacao, Temporada } from '../../api/tipos'
+import type { ConfiguracaoTemporada, CriterioDesempate, FinalistaSugerido, FormatoFinal, ModoPontuacao, Temporada } from '../../api/tipos'
 import { CabecalhoPagina, CaixaErro, Campo, Carregando, ErroEmLinha, Janela, LegendaSiglas, Vazio } from '../../componentes/comum'
 import { JanelaFoto } from '../../componentes/Fotos'
 import {
@@ -361,12 +361,18 @@ function JanelaMesaFinal({ temporada, aoFechar }: { temporada: Temporada; aoFech
   )
 }
 
+const OpcoesFormatoFinal: { valor: FormatoFinal; titulo: string; descricao: string }[] = [
+  { valor: 'MesaUnica', titulo: 'Mesa única', descricao: 'Uma partida. A ordem de saída da mesa define do 1º ao 4º lugar; o 1º é o campeão.' },
+  { valor: 'PorRodadas', titulo: 'Por rodadas', descricao: 'Algumas rodadas entre os finalistas. A colocação na final soma pontos no ranking.' },
+]
+
 function FormularioMesaFinal({ temporada, sugeridos, aoFechar }: { temporada: Temporada; sugeridos: FinalistaSugerido[]; aoFechar: () => void }) {
   const navegar = useNavigate()
   const criar = useCriarMesaFinal()
   const jogadores = useJogadores()
   const decks = useDecks()
   const [data, definirData] = useState(hojeIso())
+  const [formato, definirFormato] = useState<FormatoFinal>('MesaUnica')
   const [quantidadeRodadas, definirQuantidadeRodadas] = useState(3)
   const [finalistas, definirFinalistas] = useState(sugeridos.map((s) => ({ idJogador: s.idJogador, idDeck: s.idDeck })))
 
@@ -381,7 +387,7 @@ function FormularioMesaFinal({ temporada, sugeridos, aoFechar }: { temporada: Te
 
   async function enviar(evento: FormEvent) {
     evento.preventDefault()
-    const rodada = await criar.mutateAsync({ idTemporada: temporada.id, data, quantidadeRodadas, finalistas })
+    const rodada = await criar.mutateAsync({ idTemporada: temporada.id, data, formato, quantidadeRodadas: formato === 'MesaUnica' ? 1 : quantidadeRodadas, finalistas })
     navegar(`/admin/rodadas/${rodada.id}`)
   }
 
@@ -390,9 +396,24 @@ function FormularioMesaFinal({ temporada, sugeridos, aoFechar }: { temporada: Te
 
   return (
     <form onSubmit={enviar} className="space-y-4">
+      <fieldset className="grid gap-2 sm:grid-cols-2">
+        <legend className="rotulo mb-1">Formato da final</legend>
+        {OpcoesFormatoFinal.map((opcao) => (
+          <label key={opcao.valor}
+            className={`cursor-pointer rounded-lg border p-3 text-sm transition ${formato === opcao.valor ? 'border-amber-500 bg-amber-500/10' : 'border-zinc-700 hover:border-zinc-500'}`}>
+            <span className="flex items-center gap-2 font-semibold text-zinc-100">
+              <input type="radio" name="formato-final" value={opcao.valor} checked={formato === opcao.valor} onChange={() => definirFormato(opcao.valor)} />
+              {opcao.titulo}
+            </span>
+            <span className="mt-1 block text-zinc-400">{opcao.descricao}</span>
+          </label>
+        ))}
+      </fieldset>
       <p className="text-sm text-zinc-400">
-        Os 4 primeiros do ranking jogam entre si. A colocação na final soma pontos no ranking pela mesma tabela das etapas, e o
-        campeão é quem terminar em 1º no total. Se alguém não puder jogar, troque pelo próximo do ranking.
+        {formato === 'MesaUnica'
+          ? 'Os finalistas chegam iguais à mesa: as cadeiras são sorteadas e não há limite de tempo. Os pontos da fase de liga não mudam; a final só define as posições do topo.'
+          : 'A colocação na final soma pontos no ranking pela mesma tabela das etapas, e o campeão é quem terminar em 1º no total.'}
+        {' '}Se alguém não puder jogar, troque pelo próximo do ranking.
       </p>
       {empateNoCorte && <p className="rounded-lg border border-amber-700 bg-amber-950/40 p-2 text-sm text-amber-200">Há empate na 4ª vaga: confira e decida quem entra.</p>}
       <ol className="space-y-2">
@@ -418,7 +439,9 @@ function FormularioMesaFinal({ temporada, sugeridos, aoFechar }: { temporada: Te
       </ol>
       <div className="grid grid-cols-2 gap-3">
         <Campo rotulo="Data da final"><input type="date" required value={data} onChange={(e) => definirData(e.target.value)} className="w-full" /></Campo>
-        <Campo rotulo="Rodadas da final"><input type="number" min={1} max={10} required value={quantidadeRodadas} onChange={(e) => definirQuantidadeRodadas(Number(e.target.value))} className="w-full" /></Campo>
+        {formato === 'PorRodadas' && (
+          <Campo rotulo="Rodadas da final"><input type="number" min={1} max={10} required value={quantidadeRodadas} onChange={(e) => definirQuantidadeRodadas(Number(e.target.value))} className="w-full" /></Campo>
+        )}
       </div>
       <ErroEmLinha erro={criar.error} />
       <div className="flex justify-end gap-2">

@@ -43,6 +43,7 @@ public class ContextoBanco(DbContextOptions<ContextoBanco> opcoes) : DbContext(o
         convencoes.Properties<SituacaoRodada>().HaveConversion<string>().HaveMaxLength(20);
         convencoes.Properties<ResultadoMesa>().HaveConversion<string>().HaveMaxLength(20);
         convencoes.Properties<ModoPontuacao>().HaveConversion<string>().HaveMaxLength(30);
+        convencoes.Properties<FormatoFinal>().HaveConversion<string>().HaveMaxLength(20);
     }
 
     protected override void OnModelCreating(ModelBuilder modelo) =>

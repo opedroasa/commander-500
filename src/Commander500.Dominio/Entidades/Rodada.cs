@@ -80,4 +80,9 @@ public class Cadeira
     /// marcado, o empate foi entre todos (como antes). Ver <see cref="Mesa.Empatou"/>.
     /// </summary>
     public bool Empatou { get; set; }
+    /// <summary>
+    /// Só na mesa final de mesa única: colocação pela ordem de saída (1 = primeiro a sair, por combo ou eliminando
+    /// alguém com a melhor posição livre). Nula nas mesas normais.
+    /// </summary>
+    public int? Colocacao { get; set; }
 }

@@ -13,6 +13,8 @@ namespace Commander500.Dominio.Regras;
 /// Desempate (Art. 6º): mais 1º lugares → mais etapas disputadas → melhor colocação na última etapa que os empatados
 /// disputaram juntos → persistindo, mesma posição (a loja desempata).</item>
 /// </list>
+/// Mesa final única (<see cref="FormatoFinal.MesaUnica"/>): não soma pontos. Concluída, os finalistas ocupam as primeiras
+/// posições na ordem de saída da mesa (1º da final = campeão) e os demais seguem a ordem da fase de liga.
 /// </summary>
 public static class CalculadoraRankingTemporada
 {
@@ -39,6 +41,12 @@ public static class CalculadoraRankingTemporada
             var rodadasDaEtapa = rodadasPorEtapa.GetValueOrDefault(etapa.Id) ?? [];
             if (!RegrasEtapa.EstaConcluida(rodadasDaEtapa)) continue;
             if (!etapa.Final) classificatoriasConcluidas.Add(etapa);
+            if (etapa.EhMesaUnica)
+            {
+                foreach (var (idJogador, colocacao) in CalculadoraRankingEtapa.ColocacoesDaMesaUnica(rodadasDaEtapa))
+                    (acumulados.TryGetValue(idJogador, out var a) ? a : acumulados[idJogador] = new Acumulado(idJogador)).ColocacaoFinal = colocacao;
+                continue;
+            }
 
             foreach (var linha in CalculadoraRankingEtapa.Calcular(rodadasDaEtapa, nomesJogadores, temporada))
             {
@@ -62,18 +70,24 @@ public static class CalculadoraRankingTemporada
             .GroupBy(a => (a.Pontos, a.PrimeirosLugares, a.Etapas))
             .OrderByDescending(g => g.Key.Pontos).ThenByDescending(g => g.Key.PrimeirosLugares).ThenByDescending(g => g.Key.Etapas);
 
-        foreach (var grupo in grupos)
+        var ordem = grupos.SelectMany(g => DesempatarPelaUltimaEtapa(g.ToList(), classificatoriasConcluidas)).ToList();
+
+        // Mesa final única concluída: os finalistas vão para o topo na ordem da final; os demais seguem a fase de liga.
+        var finalistas = acumulados.Values.Where(a => a.ColocacaoFinal is not null).OrderBy(a => a.ColocacaoFinal).ToList();
+        if (finalistas.Count > 0)
+            ordem = finalistas.Select(f => new List<Acumulado> { f })
+                .Concat(ordem.Select(s => s.Where(a => a.ColocacaoFinal is null).ToList()).Where(s => s.Count > 0))
+                .ToList();
+
+        foreach (var subgrupo in ordem)
         {
-            foreach (var subgrupo in DesempatarPelaUltimaEtapa(grupo.ToList(), classificatoriasConcluidas))
+            var posicao = linhas.Count + 1;
+            foreach (var jogador in subgrupo.OrderBy(j => Nome(j.IdJogador), ComparadorNome).ThenBy(j => j.IdJogador))
             {
-                var posicao = linhas.Count + 1;
-                foreach (var jogador in subgrupo.OrderBy(j => Nome(j.IdJogador), ComparadorNome).ThenBy(j => j.IdJogador))
-                {
-                    var c = contadores.GetValueOrDefault(jogador.IdJogador);
-                    linhas.Add(new LinhaRanking(posicao, jogador.IdJogador, Nome(jogador.IdJogador), jogador.Pontos,
-                        c?.Vitorias ?? 0, c?.Empates ?? 0, c?.Derrotas ?? 0, c?.Byes ?? 0, c?.Partidas ?? 0, c?.PercentualVitoria,
-                        jogador.Etapas, jogador.PrimeirosLugares, jogador.PontosFinal, subgrupo.Count > 1));
-                }
+                var c = contadores.GetValueOrDefault(jogador.IdJogador);
+                linhas.Add(new LinhaRanking(posicao, jogador.IdJogador, Nome(jogador.IdJogador), jogador.Pontos,
+                    c?.Vitorias ?? 0, c?.Empates ?? 0, c?.Derrotas ?? 0, c?.Byes ?? 0, c?.Partidas ?? 0, c?.PercentualVitoria,
+                    jogador.Etapas, jogador.PrimeirosLugares, jogador.PontosFinal, subgrupo.Count > 1, jogador.ColocacaoFinal));
             }
         }
         return linhas;
@@ -97,7 +111,7 @@ public static class CalculadoraRankingTemporada
     {
         public int IdJogador { get; } = idJogador;
         public int Pontos, Etapas, PrimeirosLugares;
-        public int? PontosFinal;
+        public int? PontosFinal, ColocacaoFinal;
         public Dictionary<int, int> PosicaoNaEtapa { get; } = [];
     }
 }

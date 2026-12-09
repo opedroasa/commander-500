@@ -45,6 +45,8 @@ public class ServicoRodada(IContextoBanco banco, TimeProvider relogio, IGeradorA
             // Mais uma rodada numa etapa que já existe (botão "nova rodada" e rodadas da mesa final).
             etapa = await banco.Etapas.FirstOrDefaultAsync(e => e.Id == idEtapa && e.IdTemporada == idTemporada)
                     ?? throw new NaoEncontradoException($"Etapa {idEtapa} não encontrada nesta temporada.");
+            if (etapa.EhMesaUnica && await banco.Rodadas.AnyAsync(r => r.IdEtapa == etapa.Id))
+                throw new RegraNegocioException("A mesa final única tem uma rodada só.");
         }
         else
         {
@@ -81,12 +83,13 @@ public class ServicoRodada(IContextoBanco banco, TimeProvider relogio, IGeradorA
 
     /// <summary>
     /// Mesa final do top 4 (modo por colocação): cria a etapa final e a primeira rodada com os finalistas presentes.
-    /// Depois é o fluxo normal: sortear (ou montar à mão), iniciar, resultados, encerrar e "nova rodada" até completar.
+    /// Depois é o fluxo normal: sortear (ou montar à mão), iniciar, resultados, encerrar e, na final por rodadas,
+    /// "nova rodada" até completar. A mesa única não tem tempo: a rodada fica com a duração máxima e o site esconde o timer.
     /// </summary>
     public async Task<RodadaResposta> CriarMesaFinal(int idTemporada, MesaFinalEnvio envio)
     {
         var temporada = await banco.Temporadas.FindAsync(idTemporada) ?? throw new NaoEncontradoException($"Temporada {idTemporada} não encontrada.");
-        var duracao = envio.DuracaoMinutos ?? temporada.MinutosPadraoRodada;
+        var duracao = envio.Formato == FormatoFinal.MesaUnica ? FluxoRodada.DuracaoMaximaMinutos : envio.DuracaoMinutos ?? temporada.MinutosPadraoRodada;
         if (duracao is < 1 or > FluxoRodada.DuracaoMaximaMinutos)
             throw new DadosInvalidosException($"Duração deve estar entre 1 e {FluxoRodada.DuracaoMaximaMinutos} minutos.");
         var finalistas = envio.Finalistas ?? [];
@@ -94,7 +97,8 @@ public class ServicoRodada(IContextoBanco banco, TimeProvider relogio, IGeradorA
 
         var etapas = await banco.Etapas.Where(e => e.IdTemporada == idTemporada).ToListAsync();
         var rodadasDaTemporada = await banco.Rodadas.Where(r => r.IdTemporada == idTemporada).ToListAsync();
-        var final = RegrasEtapa.CriarFinal(temporada, etapas, rodadasDaTemporada, envio.Data, envio.QuantidadeRodadas, finalistas.Count);
+        var final = RegrasEtapa.CriarFinal(temporada, etapas, rodadasDaTemporada, envio.Data, envio.QuantidadeRodadas, finalistas.Count,
+            envio.Formato);
         banco.Etapas.Add(final);
 
         var rodada = new Rodada
@@ -171,7 +175,7 @@ public class ServicoRodada(IContextoBanco banco, TimeProvider relogio, IGeradorA
 
         // O banco não deixa duas cadeiras com o mesmo número na mesa (índice único) e girar as cadeiras troca os números
         // entre si. Por isso, numa transação: apaga as cadeiras da mesa e grava de novo já na ordem nova.
-        var novas = mesa.Cadeiras.Select(c => new Cadeira { IdMesa = mesa.Id, IdParticipacao = c.IdParticipacao, Numero = c.Numero, Empatou = c.Empatou }).ToList();
+        var novas = mesa.Cadeiras.Select(c => new Cadeira { IdMesa = mesa.Id, IdParticipacao = c.IdParticipacao, Numero = c.Numero, Empatou = c.Empatou, Colocacao = c.Colocacao }).ToList();
         await banco.EmTransacaoAsync(async () =>
         {
             banco.Cadeiras.RemoveRange(mesa.Cadeiras.ToList());
@@ -212,6 +216,18 @@ public class ServicoRodada(IContextoBanco banco, TimeProvider relogio, IGeradorA
         var mesa = rodada.Mesas.Single(m => m.Id == idMesa);
         FluxoRodada.RegistrarResultado(rodada, mesa, envio.Resultado, envio.IdParticipacaoVencedora, Agora, usuario, Hoje,
             envio.IdsParticipacoesEmpatadas);
+        await banco.SalvarAsync();
+        return await Recarregar(idRodada);
+    }
+
+    /// <summary>Mesa final única: grava a ordem de saída (1º, 2º, 3º…).</summary>
+    public async Task<RodadaResposta> RegistrarColocacoesMesa(int idMesa, ColocacoesMesaEnvio envio, string? usuario)
+    {
+        var idRodada = await banco.Mesas.Where(m => m.Id == idMesa).Select(m => (int?)m.IdRodada).FirstOrDefaultAsync()
+            ?? throw new NaoEncontradoException($"Mesa {idMesa} não encontrada.");
+        var rodada = await Carregar(idRodada);
+        var mesa = rodada.Mesas.Single(m => m.Id == idMesa);
+        FluxoRodada.RegistrarColocacoes(rodada, mesa, envio.IdsParticipacoes ?? [], Agora, usuario, Hoje);
         await banco.SalvarAsync();
         return await Recarregar(idRodada);
     }

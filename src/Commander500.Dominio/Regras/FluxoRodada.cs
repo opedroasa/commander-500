@@ -80,6 +80,11 @@ public static class FluxoRodada
         IEnumerable<Rodada>? rodadasAnterioresDaEtapa = null)
     {
         GarantirSituacao(rodada, "sortear", SituacaoRodada.Rascunho, SituacaoRodada.Sorteada);
+        if (rodada.Etapa?.EhMesaUnica == true)
+        {
+            SortearMesaUnica(rodada, gerador);
+            return;
+        }
 
         var participacoes = rodada.Participacoes;
         var historico = HistoricoEtapa.Montar(rodadasAnterioresDaEtapa ?? []);
@@ -115,6 +120,35 @@ public static class FluxoRodada
         rodada.Situacao = SituacaoRodada.Sorteada;
     }
 
+    /// <summary>
+    /// Mesa final única: todos os finalistas na mesma mesa, sem bye, com as cadeiras (ordem de jogo) sorteadas.
+    /// Ninguém tem vantagem pela colocação na fase de liga.
+    /// </summary>
+    private static void SortearMesaUnica(Rodada rodada, IGeradorAleatorio gerador)
+    {
+        var finalistas = rodada.Participacoes.ToList();
+        GarantirTamanhoMesaUnica(finalistas.Count);
+        // Fisher–Yates com o gerador da rodada (criptográfico em produção).
+        for (var i = finalistas.Count - 1; i > 0; i--)
+        {
+            var j = gerador.Proximo(i + 1);
+            (finalistas[i], finalistas[j]) = (finalistas[j], finalistas[i]);
+        }
+
+        DesfazerSorteio(rodada);
+        var mesa = new Mesa { Numero = 1, Rodada = rodada };
+        for (var posicao = 0; posicao < finalistas.Count; posicao++)
+            mesa.Cadeiras.Add(new Cadeira { Mesa = mesa, Participacao = finalistas[posicao], IdParticipacao = finalistas[posicao].Id, Numero = posicao + 1 });
+        rodada.Mesas.Add(mesa);
+        rodada.Situacao = SituacaoRodada.Sorteada;
+    }
+
+    private static void GarantirTamanhoMesaUnica(int jogadores)
+    {
+        if (jogadores is < MinimoJogadoresMesaManual or > MaximoJogadoresMesaManual)
+            throw new RegraNegocioException($"A mesa final única deve ter de {MinimoJogadoresMesaManual} a {MaximoJogadoresMesaManual} finalistas.");
+    }
+
     public const int MinimoJogadoresMesaManual = 2;
     public const int MaximoJogadoresMesaManual = 6;
 
@@ -128,6 +162,8 @@ public static class FluxoRodada
         GarantirSituacao(rodada, "montar as mesas", SituacaoRodada.Rascunho, SituacaoRodada.Sorteada);
         var mesas = mesasComParticipacoes.Where(m => m.Count > 0).ToList();
         if (mesas.Count == 0) throw new DadosInvalidosException("Monte pelo menos uma mesa.");
+        if (rodada.Etapa?.EhMesaUnica == true && (mesas.Count != 1 || mesas[0].Count != rodada.Participacoes.Count))
+            throw new RegraNegocioException("Na mesa final única todos os finalistas sentam na mesma mesa.");
 
         var participacoesPorId = rodada.Participacoes.ToDictionary(p => p.Id);
         var sentados = new HashSet<int>();
@@ -202,13 +238,11 @@ public static class FluxoRodada
     public static void RegistrarResultado(Rodada rodada, Mesa mesa, ResultadoMesa resultado, int? idParticipacaoVencedora,
         DateTime agoraUtc, string? alteradaPor, DateOnly? hoje = null, IReadOnlyCollection<int>? idsEmpatados = null)
     {
-        if (rodada.Situacao == SituacaoRodada.Encerrada) GarantirTemporadaAberta(rodada, "corrigir o resultado");
-        if (EhRetroativa(rodada, hoje))
-            GarantirSituacao(rodada, "registrar resultado", SituacaoRodada.Sorteada, SituacaoRodada.EmAndamento, SituacaoRodada.Encerrada);
-        else
-            GarantirSituacao(rodada, "registrar resultado", SituacaoRodada.EmAndamento, SituacaoRodada.Encerrada);
+        GarantirQuePodeLancarResultado(rodada, hoje);
         if (!rodada.Mesas.Contains(mesa))
             throw new RegraNegocioException("A mesa não pertence a esta rodada.");
+        if (rodada.Etapa?.EhMesaUnica == true)
+            throw new RegraNegocioException("Na mesa final única, registre a ordem de saída (1º, 2º, 3º…) em vez de vitória ou empate.");
 
         switch (resultado)
         {
@@ -235,6 +269,51 @@ public static class FluxoRodada
         }
 
         mesa.Resultado = resultado;
+        mesa.AlteradaEm = agoraUtc;
+        mesa.AlteradaPor = alteradaPor;
+    }
+
+    /// <summary>Resultado só com a rodada em andamento (ou sorteada, se retroativa) ou corrigido depois de encerrada (temporada aberta).</summary>
+    private static void GarantirQuePodeLancarResultado(Rodada rodada, DateOnly? hoje)
+    {
+        if (rodada.Situacao == SituacaoRodada.Encerrada) GarantirTemporadaAberta(rodada, "corrigir o resultado");
+        if (EhRetroativa(rodada, hoje))
+            GarantirSituacao(rodada, "registrar resultado", SituacaoRodada.Sorteada, SituacaoRodada.EmAndamento, SituacaoRodada.Encerrada);
+        else
+            GarantirSituacao(rodada, "registrar resultado", SituacaoRodada.EmAndamento, SituacaoRodada.Encerrada);
+    }
+
+    /// <summary>
+    /// Mesa final única: registra (ou corrige) a ordem de saída da mesa. O primeiro da lista é o 1º colocado (conta como
+    /// vitória nas estatísticas); os outros contam como derrota. Todos os sentados precisam estar na lista, sem repetir.
+    /// A regra de quem fica com qual posição (combo, eliminação) é aplicada na mesa; aqui só se grava o resultado.
+    /// </summary>
+    /// <param name="idsParticipacoesPorColocacao">Participações na ordem: 1º, 2º, 3º…</param>
+    public static void RegistrarColocacoes(Rodada rodada, Mesa mesa, IReadOnlyList<int> idsParticipacoesPorColocacao,
+        DateTime agoraUtc, string? alteradaPor, DateOnly? hoje = null)
+    {
+        GarantirQuePodeLancarResultado(rodada, hoje);
+        if (!rodada.Mesas.Contains(mesa))
+            throw new RegraNegocioException("A mesa não pertence a esta rodada.");
+        if (rodada.Etapa?.EhMesaUnica != true)
+            throw new RegraNegocioException("A ordem de saída só é usada na mesa final única.");
+
+        var cadeirasPorParticipacao = mesa.Cadeiras.ToDictionary(IdParticipacaoDaCadeira);
+        if (idsParticipacoesPorColocacao.Distinct().Count() != idsParticipacoesPorColocacao.Count)
+            throw new DadosInvalidosException("Um jogador não pode ter duas colocações.");
+        if (idsParticipacoesPorColocacao.Any(id => !cadeirasPorParticipacao.ContainsKey(id)))
+            throw new RegraNegocioException("Só jogadores sentados nesta mesa podem ter colocação.");
+        if (idsParticipacoesPorColocacao.Count != mesa.Cadeiras.Count)
+            throw new DadosInvalidosException("Informe a colocação de todos os jogadores da mesa.");
+
+        for (var i = 0; i < idsParticipacoesPorColocacao.Count; i++)
+        {
+            var cadeira = cadeirasPorParticipacao[idsParticipacoesPorColocacao[i]];
+            cadeira.Colocacao = i + 1;
+            cadeira.Empatou = false;
+        }
+        mesa.Resultado = ResultadoMesa.Vitoria;
+        mesa.IdParticipacaoVencedora = idsParticipacoesPorColocacao[0];
         mesa.AlteradaEm = agoraUtc;
         mesa.AlteradaPor = alteradaPor;
     }

@@ -26,3 +26,13 @@ public enum ModoPontuacao
     /// <summary>Os pontos de cada rodada (vitória, empate, derrota, bye) somam direto no ranking da temporada.</summary>
     SomaDasRodadas,
 }
+
+/// <summary>Como a mesa final (modo por colocação) decide o resultado. Escolhido ao criar a final.</summary>
+public enum FormatoFinal
+{
+    /// <summary>Padrão (decisão de 09/12/2026). Uma mesa e uma partida com o top 4: a ordem de saída da mesa define
+    /// do 1º ao 4º lugar da temporada. Não soma pontos; a fase de liga só classifica.</summary>
+    MesaUnica,
+    /// <summary>Os finalistas jogam N rodadas; a colocação na final vale pontos pela tabela da temporada e soma no total.</summary>
+    PorRodadas,
+}

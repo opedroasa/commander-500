@@ -55,6 +55,9 @@ namespace Commander500.Infraestrutura.Dados.Migracoes
                     b.Property<int>("IdParticipacao")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("Colocacao")
+                        .HasColumnType("integer");
+
                     b.Property<bool>("Empatou")
                         .HasColumnType("boolean");
 
@@ -217,6 +220,10 @@ namespace Commander500.Infraestrutura.Dados.Migracoes
 
                     b.Property<bool>("Final")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("FormatoFinal")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.Property<int>("IdTemporada")
                         .HasColumnType("integer");
